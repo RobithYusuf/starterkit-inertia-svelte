@@ -2,160 +2,110 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\PermissionName;
+use App\Enums\RoleName;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\PermissionRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Inertia\Response;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
+/**
+ * Only super admins can reach this controller, see routes/web.php.
+ */
 class PermissionController extends Controller
 {
-    public function index(Request $request)
+    public function index(): Response
     {
-        // Get all roles
-        $roles = Role::orderBy('name')->get()->map(fn($role) => [
-            'id' => $role->id,
-            'name' => $role->name,
-            'is_super_admin' => $role->name === 'super-admin',
-        ]);
-        
-        // Get all permissions grouped by module
-        $allPermissions = Permission::orderBy('name')->get();
-        
-        // Build permission matrix
-        $permissionGroups = [];
-        foreach ($allPermissions as $permission) {
-            $parts = explode('.', $permission->name);
-            $group = $parts[0] ?? 'other';
-            $action = $parts[1] ?? $permission->name;
-            
-            if (!isset($permissionGroups[$group])) {
-                $permissionGroups[$group] = [
-                    'name' => $group,
-                    'label' => ucfirst($group),
-                    'permissions' => [],
-                ];
-            }
-            
-            // Get roles that have this permission
-            $rolePermissions = [];
-            foreach ($roles as $role) {
-                $roleModel = Role::find($role['id']);
-                $rolePermissions[$role['name']] = $roleModel->hasPermissionTo($permission);
-            }
-            
-            $permissionGroups[$group]['permissions'][] = [
-                'id' => $permission->id,
-                'name' => $permission->name,
-                'action' => $action,
-                'roles' => $rolePermissions,
-            ];
-        }
-        
         return Inertia::render('Dashboard/Admin/Permissions/Index', [
-            'roles' => $roles,
-            'permissionGroups' => array_values($permissionGroups),
+            'roles' => Role::orderBy('name')->get()->map(fn (Role $role): array => [
+                'id' => $role->id,
+                'name' => $role->name,
+                'is_super_admin' => $role->name === RoleName::SuperAdmin->value,
+            ]),
+            'permissionGroups' => $this->matrix(),
         ]);
     }
-    
-    /**
-     * Toggle permission for a role (AJAX endpoint)
-     */
-    public function toggle(Request $request)
+
+    public function create(): Response
     {
-        $validated = $request->validate([
-            'permission_id' => 'required|exists:permissions,id',
-            'role_id' => 'required|exists:roles,id',
-            'enabled' => 'required|boolean',
-        ]);
-        
-        $permission = Permission::find($validated['permission_id']);
-        $role = Role::find($validated['role_id']);
-        
-        // Prevent modifying super-admin permissions
-        if ($role->name === 'super-admin') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Cannot modify super-admin permissions',
-            ], 403);
-        }
-        
-        if ($validated['enabled']) {
-            $role->givePermissionTo($permission);
-        } else {
-            $role->revokePermissionTo($permission);
-        }
-        
-        // Clear permission cache
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
-        
-        return response()->json([
-            'success' => true,
-            'message' => $validated['enabled'] 
-                ? "Permission '{$permission->name}' granted to '{$role->name}'"
-                : "Permission '{$permission->name}' revoked from '{$role->name}'",
-        ]);
-    }
-    
-    public function create()
-    {
-        $groups = Permission::all()
-            ->map(fn($p) => explode('.', $p->name)[0])
-            ->unique()
-            ->sort()
-            ->values()
-            ->toArray();
-        
-        $roles = Role::orderBy('name')->pluck('name')->toArray();
-        
         return Inertia::render('Dashboard/Admin/Permissions/Create', [
-            'groups' => $groups,
-            'roles' => $roles,
+            'groups' => Permission::pluck('name')
+                ->map(fn (string $name): string => str($name)->before('.')->toString())
+                ->unique()
+                ->sort()
+                ->values(),
+            'roles' => Role::where('name', '!=', RoleName::SuperAdmin->value)->orderBy('name')->pluck('name'),
         ]);
     }
-    
-    public function store(Request $request)
+
+    public function store(PermissionRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:permissions,name|regex:/^[a-z]+\.[a-z]+$/',
-            'roles' => 'array',
-            'roles.*' => 'string|exists:roles,name',
-        ], [
-            'name.regex' => 'Permission name must be in format: module.action (e.g., user.view)',
-        ]);
-        
-        $permission = Permission::create(['name' => $validated['name']]);
-        
-        // Always give to super-admin
-        $superAdmin = Role::findByName('super-admin');
-        if ($superAdmin) {
-            $superAdmin->givePermissionTo($permission);
-        }
-        
-        // Assign to other roles if specified
-        if (!empty($validated['roles'])) {
-            foreach ($validated['roles'] as $roleName) {
-                if ($roleName !== 'super-admin') {
-                    $role = Role::findByName($roleName);
-                    $role->givePermissionTo($permission);
-                }
-            }
-        }
-        
-        return redirect()->route('admin.permissions.index')
-            ->with('success', 'Permission created successfully.');
+        DB::transaction(function () use ($request): void {
+            Permission::create(['name' => $request->validated('name')])
+                ->syncRoles([RoleName::SuperAdmin->value, ...$request->validated('roles', [])]);
+        });
+
+        return to_route('admin.permissions.index')->with('success', __('Permission created successfully.'));
     }
-    
-    public function destroy(Permission $permission)
+
+    /**
+     * Grant or revoke a single permission from the permission matrix.
+     */
+    public function toggle(Request $request, Permission $permission, Role $role): RedirectResponse
     {
-        // Remove from all roles first
-        foreach (Role::all() as $role) {
-            $role->revokePermissionTo($permission);
+        $enabled = $request->validate(['enabled' => ['required', 'boolean']])['enabled'];
+
+        if ($role->name === RoleName::SuperAdmin->value) {
+            return back()->with('error', __('The super admin role always has every permission and cannot be changed.'));
         }
-        
+
+        $enabled ? $role->givePermissionTo($permission) : $role->revokePermissionTo($permission);
+
+        return back()->with('success', $enabled
+            ? __(':permission granted to :role.', ['permission' => $permission->name, 'role' => $role->name])
+            : __(':permission revoked from :role.', ['permission' => $permission->name, 'role' => $role->name]));
+    }
+
+    public function destroy(Permission $permission): RedirectResponse
+    {
+        if (PermissionName::isProtected($permission->name)) {
+            return back()->with('error', __('System permissions cannot be deleted.'));
+        }
+
         $permission->delete();
-        
-        return redirect()->route('admin.permissions.index')
-            ->with('success', 'Permission deleted successfully.');
+
+        return back()->with('success', __('Permission deleted successfully.'));
+    }
+
+    /**
+     * Permissions grouped by module, with the ids of the roles that have them.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function matrix(): array
+    {
+        return Permission::query()
+            ->with('roles:id')
+            ->orderBy('name')
+            ->get()
+            ->groupBy(fn (Permission $permission): string => str($permission->name)->before('.')->toString())
+            ->map(fn (Collection $permissions, string $group): array => [
+                'name' => $group,
+                'permissions' => $permissions->map(fn (Permission $permission): array => [
+                    'id' => $permission->id,
+                    'name' => $permission->name,
+                    'action' => str($permission->name)->after('.')->toString(),
+                    'role_ids' => $permission->roles->pluck('id'),
+                    'is_protected' => PermissionName::isProtected($permission->name),
+                ])->values(),
+            ])
+            ->values()
+            ->all();
     }
 }

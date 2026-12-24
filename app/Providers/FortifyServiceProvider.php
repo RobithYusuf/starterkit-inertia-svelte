@@ -4,21 +4,25 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
-use App\Actions\Fortify\UpdateUserPassword;
-use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Http\Responses\LogoutResponse;
+use App\Http\Responses\PasswordResetLinkResponse;
 use App\Models\User;
-use App\Responses\LoginResponse;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Inertia\Inertia;
-use Laravel\Fortify\Fortify;
-use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
-use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
-use App\Responses\LogoutResponse;
+use Illuminate\Support\Str;
+use Illuminate\Support\Timebox;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\LogoutResponse as LogoutResponseContract;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Features;
+use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -27,17 +31,9 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Register custom login response
-        $this->app->singleton(
-            LoginResponseContract::class,
-            LoginResponse::class
-        );
-        
-        // Register custom logout response
-        $this->app->singleton(
-            LogoutResponseContract::class,
-            LogoutResponse::class
-        );
+        $this->app->singleton(LogoutResponseContract::class, LogoutResponse::class);
+        $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, PasswordResetLinkResponse::class);
     }
 
     /**
@@ -45,79 +41,107 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->configureActions();
+        $this->configureViews();
+        $this->configureRateLimiting();
+        $this->configureRedirects();
+    }
+
+    private function configureActions(): void
+    {
         Fortify::createUsersUsing(CreateNewUser::class);
-        Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
-        Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
-        RateLimiter::for('login', function (Request $request) {
-            $email = (string) $request->email;
-            return Limit::perMinute(5)->by($email . $request->ip());
-        });
+        Fortify::authenticateUsing(fn (Request $request): ?User => app(Timebox::class)->call(
+            fn (Timebox $timebox): ?User => $this->authenticate($request, $timebox),
+            microseconds: 200_000,
+        ));
+    }
 
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
-        });
+    /**
+     * Returning null makes Fortify answer with the generic "auth.failed" message.
+     * Together with the timebox this hides whether an email is registered.
+     */
+    private function authenticate(Request $request, Timebox $timebox): ?User
+    {
+        $password = (string) $request->input('password');
+        $user = User::query()->where('email', $request->input('email'))->first();
 
-        // Custom authentication logic
-        Fortify::authenticateUsing(function (Request $request) {
-            $user = User::where('email', $request->email)->first();
+        if (! $user || ! Hash::check($password, $user->password)) {
+            return null;
+        }
 
-            // Check if user exists
-            if (!$user) {
-                throw ValidationException::withMessages([
-                    'email' => [__('auth.email_not_found')],
-                ]);
+        if (! $user->is_active) {
+            throw ValidationException::withMessages(['email' => __('auth.inactive')]);
+        }
+
+        if (Hash::needsRehash($user->password)) {
+            $user->forceFill(['password' => $password])->save();
+        }
+
+        $timebox->returnEarly();
+
+        return $user;
+    }
+
+    private function configureViews(): void
+    {
+        Fortify::loginView(fn (Request $request) => Inertia::render('Auth/Login', [
+            'status' => $request->session()->get('status'),
+            'canResetPassword' => Features::enabled(Features::resetPasswords()),
+        ]));
+
+        Fortify::registerView(fn () => Inertia::render('Auth/Register'));
+
+        Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('Auth/ForgotPassword', [
+            'status' => $request->session()->get('status'),
+        ]));
+
+        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('Auth/ResetPassword', [
+            'token' => $request->route('token'),
+            'email' => $request->string('email'),
+        ]));
+
+        Fortify::verifyEmailView(fn (Request $request) => Inertia::render('Auth/VerifyEmail', [
+            'status' => $request->session()->get('status'),
+        ]));
+
+        Fortify::confirmPasswordView(fn () => Inertia::render('Auth/ConfirmPassword'));
+
+        Fortify::twoFactorChallengeView(fn () => Inertia::render('Auth/TwoFactorChallenge'));
+    }
+
+    /**
+     * After signing in, Fortify returns to the page that was asked for before.
+     * Forget it when it is an admin page that this user may not open.
+     */
+    private function configureRedirects(): void
+    {
+        Event::listen(function (Login $event): void {
+            $intended = (string) parse_url((string) session('url.intended'), PHP_URL_PATH);
+
+            if (Str::is(['/admin', '/admin/*'], $intended) && $event->user instanceof User && ! $event->user->canAccessAdmin()) {
+                session()->forget('url.intended');
             }
+        });
+    }
 
-            // Check password
-            if (!Hash::check($request->password, $user->password)) {
-                throw ValidationException::withMessages([
-                    'password' => [__('auth.password')],
-                ]);
-            }
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('login', function (Request $request): Limit {
+            $email = Str::transliterate(Str::lower($request->string('email')->toString()));
 
-            // Check if user is active
-            if (!$user->is_active) {
-                throw ValidationException::withMessages([
-                    'email' => [__('auth.inactive')],
-                ]);
-            }
-
-            return $user;
+            return Limit::perMinute(5)->by($email.'|'.$request->ip());
         });
 
-        // Login View
-        Fortify::loginView(function () {
-            return Inertia::render('Auth/Login');
-        });
+        RateLimiter::for('two-factor', fn (Request $request): Limit => Limit::perMinute(5)
+            ->by((string) $request->session()->get('login.id')));
 
-        // Register View
-        Fortify::registerView(function () {
-            return Inertia::render('Auth/Register');
-        });
-
-        // Forgot Password View
-        Fortify::requestPasswordResetLinkView(function () {
-            return Inertia::render('Auth/ForgotPassword');
-        });
-
-        // Reset Password View
-        Fortify::resetPasswordView(function (Request $request) {
-            return Inertia::render('Auth/ResetPassword', [
-                'token' => $request->route('token'),
-                'email' => $request->email,
-            ]);
-        });
-
-        // Verify Email View (if needed)
-        Fortify::verifyEmailView(function () {
-            return Inertia::render('Auth/VerifyEmail');
-        });
-
-        // Confirm Password View (if needed)
-        Fortify::confirmPasswordView(function () {
-            return Inertia::render('Auth/ConfirmPassword');
-        });
+        // Applied to all Fortify routes through the "fortify.middleware" config,
+        // because Fortify does not throttle these endpoints on its own.
+        RateLimiter::for('guest-forms', fn (Request $request): Limit => $request->isMethod('POST')
+            && $request->routeIs('register.store', 'password.email', 'password.update')
+                ? Limit::perMinute(6)->by($request->route()?->getName().'|'.$request->ip())
+                : Limit::none());
     }
 }

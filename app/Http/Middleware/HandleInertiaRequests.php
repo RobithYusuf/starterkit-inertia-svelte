@@ -2,12 +2,19 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
-use Tighten\Ziggy\Ziggy;
+use Laravel\Fortify\Features;
 
 class HandleInertiaRequests extends Middleware
 {
+    /**
+     * Session keys that are shown as toast notifications.
+     */
+    private const array TOASTS = ['success', 'error', 'warning', 'info'];
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -18,47 +25,67 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
-    public function version(Request $request): ?string
-    {
-        return parent::version($request);
-    }
-
-    /**
      * Define the props that are shared by default.
      *
      * @see https://inertiajs.com/shared-data
      *
      * @return array<string, mixed>
      */
-    public function share(Request $request)
+    public function share(Request $request): array
     {
-        $user = $request->user();
-        
-        return array_merge(parent::share($request), [
+        $this->forwardToasts($request);
+
+        return [
+            ...parent::share($request),
+            'app' => [
+                'name' => config('app.name'),
+                'tagline' => config('starterkit.tagline'),
+                'links' => array_filter(config('starterkit.links')),
+                'features' => [
+                    'registration' => Features::enabled(Features::registration()),
+                    'twoFactor' => Features::enabled(Features::twoFactorAuthentication()),
+                ],
+            ],
             'auth' => [
-                'user' => $user ? [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'avatar' => $user->avatar,
-                    'roles' => $user->getRoleNames()->toArray(),
-                    'permissions' => $user->getAllPermissions()->pluck('name')->toArray(),
-                ] : null,
+                'user' => fn (): ?array => $this->user($request->user()),
             ],
-            'flash' => [
-                'success' => fn () => $request->session()->get('success') ?? $request->session()->get('flash.success'),
-                'error' => fn () => $request->session()->get('error') ?? $request->session()->get('flash.error'),
-                'warning' => fn () => $request->session()->get('warning') ?? $request->session()->get('flash.warning'),
-                'message' => fn () => $request->session()->get('message') ?? $request->session()->get('flash.message'),
-            ],
-            'ziggy' => fn () => [
-                ...(new Ziggy)->toArray(),
-                'location' => $request->url(),
-            ],
-        ]);
+        ];
+    }
+
+    /**
+     * Turn "redirect()->with('success', ...)" into Inertia flash data. Flash data
+     * is not kept in the browser history, so a toast is never shown twice.
+     */
+    private function forwardToasts(Request $request): void
+    {
+        if (! $request->hasSession()) {
+            return;
+        }
+
+        $toasts = array_filter($request->session()->only(self::TOASTS));
+
+        if ($toasts !== []) {
+            Inertia::flash($toasts);
+        }
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function user(?User $user): ?array
+    {
+        if (! $user) {
+            return null;
+        }
+
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'avatar' => $user->avatar,
+            'roles' => $user->getRoleNames(),
+            'permissions' => $user->getAllPermissions()->pluck('name'),
+            'is_super_admin' => $user->isSuperAdmin(),
+        ];
     }
 }

@@ -2,12 +2,15 @@
 
 namespace Database\Factories;
 
+use App\Enums\RoleName;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
+ * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
@@ -28,8 +31,8 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
-            'role' => fake()->randomElement(['admin', 'member', 'member', 'member']), // 75% member, 25% admin
-            'is_active' => fake()->boolean(90), // 90% active
+            'avatar' => null,
+            'is_active' => true,
             'remember_token' => Str::random(10),
         ];
     }
@@ -39,8 +42,23 @@ class UserFactory extends Factory
      */
     public function unverified(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
+        return $this->state(['email_verified_at' => null]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(['is_active' => false]);
+    }
+
+    /**
+     * Assign a role to the user, creating the role when it does not exist yet.
+     */
+    public function withRole(RoleName|string $role): static
+    {
+        $name = $role instanceof RoleName ? $role->value : $role;
+
+        return $this->afterCreating(function (User $user) use ($name): void {
+            $user->assignRole(Role::findOrCreate($name));
+        });
     }
 }

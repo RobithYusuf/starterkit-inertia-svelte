@@ -15,6 +15,4 @@ return [
     'password' => 'Password yang Anda masukkan tidak sesuai.',
     'throttle' => 'Terlalu banyak percobaan login. Silakan coba lagi dalam :seconds detik.',
     'inactive' => 'Akun Anda telah dinonaktifkan. Silakan hubungi dukungan untuk bantuan.',
-    'email_not_found' => 'Kami tidak dapat menemukan akun dengan alamat email tersebut.',
-    'login_error' => 'Tidak dapat masuk. Silakan periksa email dan password Anda.',
 ];

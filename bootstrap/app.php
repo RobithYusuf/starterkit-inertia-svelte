@@ -1,11 +1,15 @@
 <?php
 
-use Inertia\Inertia;
-use Illuminate\Http\Request;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
-use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Middleware\RoleMiddleware;
+use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,30 +17,26 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware) {
-        // Middleware untuk Inertia
-        $middleware->web(append: [
-            \App\Http\Middleware\HandleInertiaRequests::class,
-        ]);
+    ->withMiddleware(function (Middleware $middleware): void {
+        // Log out other devices as soon as a password is changed.
+        $middleware->authenticateSessions();
 
-        // Mendaftarkan alias untuk middleware role dan permission
+        $middleware->web(
+            append: [EnsureUserIsActive::class, HandleInertiaRequests::class],
+            prepend: [SecurityHeaders::class],
+        );
+
         $middleware->alias([
-            'role' => \App\Http\Middleware\CheckRole::class,
-            'permission' => \App\Http\Middleware\CheckPermission::class,
+            'role' => RoleMiddleware::class,
+            'permission' => PermissionMiddleware::class,
+            'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
-    })
-    ->withExceptions(function (Exceptions $exceptions) {
-        $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
-            if (in_array($response->getStatusCode(), [500, 503, 404, 403])) {
-                return Inertia::render('Error', ['status' => $response->getStatusCode()])
-                    ->toResponse($request)
-                    ->setStatusCode($response->getStatusCode());
-            } elseif ($response->getStatusCode() === 419) {
-                return back()->with([
-                    'message' => 'The page expired, please try again.',
-                ]);
-            }
 
-            return $response;
-        });
+        $middleware->redirectUsersTo('/dashboard');
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        // Error pages are configured in App\Providers\AppServiceProvider.
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request): bool => $request->is('api', 'api/*') || $request->expectsJson(),
+        );
     })->create();
