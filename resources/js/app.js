@@ -1,62 +1,28 @@
-import { createInertiaApp, router } from "@inertiajs/svelte";
-import { mount } from "svelte";
-import { presetThemes } from "./Stores/themeStore";
+import { createInertiaApp, router } from '@inertiajs/svelte';
+import DashboardLayout from '@/Components/Layouts/DashboardLayout.svelte';
+import { alertStore } from '@/Stores/alertStore.svelte.js';
+import { restoreTheme } from '@/Stores/themeStore.svelte.js';
 
-// Setup global route function from Ziggy
-window.route = window.route || function() {
-    console.warn('Route function not available. Make sure Ziggy is loaded.');
-    return '#';
-};
-// Get current theme color for progress bar
-function getProgressColor() {
-    const savedTheme = localStorage.getItem('appTheme') || 'orange';
-    const theme = presetThemes[savedTheme];
-    return theme ? theme.colors.primary600 : '#f97316';
-}
+const pages = import.meta.glob('./Pages/**/*.svelte');
 
-// Setup page transition effects
-let isNavigating = false;
+restoreTheme();
 
-router.on('before', () => {
-    if (!isNavigating) {
-        isNavigating = true;
-        document.body.classList.add('page-transitioning');
+// Shows redirect()->with('success' | 'error' | 'warning' | 'info', '...') as a toast.
+router.on('flash', ({ detail: { flash } }) => {
+    for (const type of ['success', 'error', 'warning', 'info']) {
+        if (flash[type]) alertStore.add(flash[type], type);
     }
 });
 
-router.on('navigate', () => {
-    setTimeout(() => {
-        document.body.classList.remove('page-transitioning');
-        isNavigating = false;
-    }, 50);
-});
-
-router.on('success', () => {
-    // Instant scroll to top - more responsive
-    window.scrollTo(0, 0);
-});
-
 createInertiaApp({
-    resolve: async (name) => {
-        const pages = import.meta.glob("./Pages/**/*.svelte", { eager: true });
+    resolve: (name) => {
         const page = pages[`./Pages/${name}.svelte`];
-        
-        if (!page) {
-            console.error(`Page not found: ${name}`);
-            return pages[`./Pages/Error.svelte`] || null;
-        }
-        
-        return page;
+
+        if (!page) throw new Error(`Page not found: ${name}`);
+
+        return page();
     },
-    setup({ el, App, props }) {
-        mount(App, { 
-            target: el, 
-            props
-        });
-    },
-    progress: {
-        color: getProgressColor(),
-        showSpinner: true,
-        delay: 100,
-    },
-})
+    // Used by pages that do not export their own layout.
+    layout: (name) => (name.startsWith('Dashboard/') ? DashboardLayout : undefined),
+    progress: { color: 'var(--theme-primary-600)' },
+});

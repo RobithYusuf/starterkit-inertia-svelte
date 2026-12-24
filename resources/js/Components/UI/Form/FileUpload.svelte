@@ -1,133 +1,105 @@
 <script>
-    let { 
-        id = '',
+    import { formatFileSize } from '@/Utils/formatters.js';
+
+    const uid = $props.id();
+
+    let {
+        id = uid,
         name = '',
-        accept = '*',
+        accept = undefined,
         multiple = false,
         maxSize = 5,
         disabled = false,
         error = '',
         label = 'Upload files',
         hint = '',
-        onchange = null
+        onchange = () => {},
     } = $props();
-    
-    let inputId = $derived(id || `fileupload-${Math.random().toString(36).substr(2, 9)}`);
-    let files = $state([]);
+
+    let files = $state.raw([]);
+    let rejected = $state('');
     let isDragging = $state(false);
-    let inputRef = $state(null);
-    
-    let hintText = $derived(hint || `Max file size: ${maxSize}MB`);
-    
-    function formatFileSize(bytes) {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+
+    let message = $derived(error || rejected);
+
+    function add(fileList) {
+        const selected = [...fileList];
+        const accepted = selected.filter((file) => file.size <= maxSize * 1024 * 1024);
+        const tooLarge = selected.filter((file) => !accepted.includes(file)).map((file) => file.name);
+
+        rejected = tooLarge.length > 0 ? `Larger than ${maxSize} MB: ${tooLarge.join(', ')}` : '';
+
+        if (accepted.length > 0) update(multiple ? [...files, ...accepted] : accepted.slice(0, 1));
     }
-    
-    function handleFiles(fileList) {
-        const newFiles = Array.from(fileList).filter(file => {
-            const sizeMB = file.size / (1024 * 1024);
-            return sizeMB <= maxSize;
-        });
-        
-        if (multiple) {
-            files = [...files, ...newFiles];
-        } else {
-            files = newFiles.slice(0, 1);
-        }
-        
-        onchange?.(files);
+
+    function update(newFiles) {
+        files = newFiles;
+        onchange(newFiles);
     }
-    
+
+    function handleChange(event) {
+        add(event.currentTarget.files);
+        // Allows selecting the same file again after it was removed.
+        event.currentTarget.value = '';
+    }
+
     function handleDrop(event) {
         event.preventDefault();
         isDragging = false;
-        handleFiles(event.dataTransfer.files);
+
+        if (!disabled) add(event.dataTransfer.files);
     }
-    
+
     function handleDragOver(event) {
         event.preventDefault();
-        isDragging = true;
-    }
-    
-    function handleDragLeave() {
-        isDragging = false;
-    }
-    
-    function handleInputChange(event) {
-        handleFiles(event.target.files);
-    }
-    
-    function removeFile(index) {
-        files = files.filter((_, i) => i !== index);
-        onchange?.(files);
-    }
-    
-    function openFilePicker() {
-        inputRef?.click();
+        isDragging = !disabled;
     }
 </script>
 
 <div>
     {#if label}
-        <label class="block text-sm font-medium text-gray-700 mb-2">{label}</label>
+        <p class="mb-2 text-sm font-medium text-gray-700">{label}</p>
     {/if}
-    
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <div 
+
+    <label
+        for={id}
         ondrop={handleDrop}
         ondragover={handleDragOver}
-        ondragleave={handleDragLeave}
-        onclick={openFilePicker}
-        class="border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors
-               {isDragging ? 'border-primary-500 bg-primary-50' : 'border-gray-300 hover:border-gray-400'}
-               {error ? 'border-red-500 bg-red-50' : ''}
-               {disabled ? 'opacity-50 cursor-not-allowed' : ''}"
+        ondragleave={() => (isDragging = false)}
+        class="block rounded-lg border-2 border-dashed p-6 text-center transition-colors
+            has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-500
+            {isDragging ? 'border-primary-500 bg-primary-50' : ''}
+            {!isDragging && message ? 'border-red-500 bg-red-50' : ''}
+            {!isDragging && !message ? 'border-gray-300 hover:border-gray-400' : ''}
+            {disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}"
     >
-        <input
-            bind:this={inputRef}
-            type="file"
-            id={inputId}
-            {name}
-            {accept}
-            {multiple}
-            {disabled}
-            onchange={handleInputChange}
-            class="hidden"
-        />
-        
-        <div class="flex flex-col items-center">
-            <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-3"></i>
-            <p class="text-sm text-gray-600">
-                <span class="text-primary-600 font-medium">Click to upload</span> or drag and drop
-            </p>
-            <p class="text-xs text-gray-500 mt-1">{hintText}</p>
-        </div>
-    </div>
-    
-    {#if error}
-        <p class="mt-1 text-sm text-red-600">{error}</p>
+        <input {id} type="file" {name} {accept} {multiple} {disabled} onchange={handleChange} class="sr-only" />
+
+        <i class="fas fa-cloud-upload-alt mb-3 text-3xl text-gray-400" aria-hidden="true"></i>
+        <span class="block text-sm text-gray-600">
+            <span class="font-medium text-primary-600">Click to upload</span> or drag and drop
+        </span>
+        <span class="mt-1 block text-xs text-gray-500">{hint || `Max file size: ${maxSize} MB`}</span>
+    </label>
+
+    {#if message}
+        <p class="mt-1 text-sm text-red-600" role="alert">{message}</p>
     {/if}
-    
+
     {#if files.length > 0}
         <ul class="mt-3 space-y-2">
-            {#each files as file, index}
-                <li class="flex items-center justify-between px-3 py-2 bg-gray-50 rounded-lg">
-                    <div class="flex items-center gap-2 min-w-0">
-                        <i class="fas fa-file text-gray-400"></i>
-                        <span class="text-sm text-gray-700 truncate">{file.name}</span>
-                        <span class="text-xs text-gray-500">({formatFileSize(file.size)})</span>
-                    </div>
-                    <button 
+            {#each files as file (file)}
+                <li class="flex items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+                    <i class="fas fa-file text-gray-400" aria-hidden="true"></i>
+                    <span class="min-w-0 flex-1 truncate text-gray-700">{file.name}</span>
+                    <span class="text-xs text-gray-500">{formatFileSize(file.size)}</span>
+                    <button
                         type="button"
-                        onclick={() => removeFile(index)}
-                        class="text-gray-400 hover:text-red-600 transition-colors"
+                        onclick={() => update(files.filter((other) => other !== file))}
+                        class="text-gray-400 transition-colors hover:text-red-600"
+                        aria-label="Remove {file.name}"
                     >
-                        <i class="fas fa-times"></i>
+                        <i class="fas fa-times" aria-hidden="true"></i>
                     </button>
                 </li>
             {/each}

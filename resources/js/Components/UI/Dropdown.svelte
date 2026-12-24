@@ -1,58 +1,44 @@
 <script>
-    let { 
-        open = $bindable(false),
-        align = 'left',
-        width = 'w-48',
-        trigger,
-        children
-    } = $props();
-    
-    let dropdownRef = $state(null);
-    
+    let { open = $bindable(false), align = 'left', width = 'w-48', trigger, children } = $props();
+
+    let container = $state();
+
     const alignments = {
         left: 'left-0',
         right: 'right-0',
-        center: 'left-1/2 -translate-x-1/2'
+        center: 'left-1/2 -translate-x-1/2',
     };
-    
-    function handleClickOutside(event) {
-        if (dropdownRef && !dropdownRef.contains(event.target)) {
-            open = false;
-        }
+
+    function handlePointerDown(event) {
+        if (open && !container.contains(event.target)) open = false;
     }
-    
+
     function handleKeydown(event) {
-        if (event.key === 'Escape') {
+        if (open && event.key === 'Escape') {
             open = false;
+            container.querySelector('button, a')?.focus();
         }
     }
-    
-    $effect(() => {
-        if (open) {
-            document.addEventListener('click', handleClickOutside);
-            document.addEventListener('keydown', handleKeydown);
-        }
-        
-        return () => {
-            document.removeEventListener('click', handleClickOutside);
-            document.removeEventListener('keydown', handleKeydown);
-        };
-    });
 </script>
 
-<div class="relative inline-block" bind:this={dropdownRef}>
+<svelte:document onpointerdown={handlePointerDown} onkeydown={handleKeydown} />
+
+<!-- The trigger snippet must contain a button, whose click bubbles up to this element. -->
+<div class="relative inline-block" bind:this={container}>
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div onclick={() => open = !open}>
-        {@render trigger?.()}
+    <div onclick={() => (open = !open)}>
+        {@render trigger?.({ open })}
     </div>
-    
+
     {#if open}
-        <div 
-            class="absolute z-50 mt-2 {width} {alignments[align]} 
-                   bg-white rounded-lg shadow-lg ring-1 ring-black/5
-                   py-1 focus:outline-none"
-            role="menu"
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <div
+            class="absolute z-50 mt-2 overflow-hidden rounded-lg bg-white py-1 shadow-lg ring-1 ring-black/5 {width} {alignments[
+                align
+            ]}"
+            onclick={() => (open = false)}
         >
             {@render children?.()}
         </div>

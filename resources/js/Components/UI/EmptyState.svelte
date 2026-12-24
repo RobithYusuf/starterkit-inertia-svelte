@@ -1,36 +1,29 @@
 <script>
     import Button from './Button.svelte';
-    
-    let { 
+
+    let {
         icon = 'fas fa-inbox',
         title = 'No data found',
         description = '',
         actionLabel = null,
         actionHref = null,
-        onaction = null
+        actionIcon = 'fas fa-plus',
+        onaction = null,
     } = $props();
 </script>
 
-<div class="text-center py-12 px-4">
-    <div class="w-16 h-16 mx-auto rounded-full bg-gray-100 flex items-center justify-center mb-4">
-        <i class="{icon} text-2xl text-gray-400"></i>
+<div class="px-4 py-12 text-center">
+    <div class="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-gray-100">
+        <i class="{icon} text-2xl text-gray-400" aria-hidden="true"></i>
     </div>
-    
-    <h3 class="text-lg font-medium text-gray-900 mb-1">{title}</h3>
-    
+
+    <p class="text-lg font-medium text-gray-900">{title}</p>
+
     {#if description}
-        <p class="text-sm text-gray-500 mb-6 max-w-sm mx-auto">{description}</p>
+        <p class="mx-auto mt-1 max-w-sm text-sm text-gray-500">{description}</p>
     {/if}
-    
-    {#if actionLabel}
-        {#if actionHref}
-            <Button href={actionHref} variant="primary" icon="fas fa-plus">
-                {actionLabel}
-            </Button>
-        {:else if onaction}
-            <Button onclick={onaction} variant="primary" icon="fas fa-plus">
-                {actionLabel}
-            </Button>
-        {/if}
+
+    {#if actionLabel && (actionHref || onaction)}
+        <Button href={actionHref} onclick={onaction} icon={actionIcon} class="mt-6">{actionLabel}</Button>
     {/if}
 </div>

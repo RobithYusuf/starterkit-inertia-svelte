@@ -1,65 +1,56 @@
 <script>
-    let { 
-        id = '',
-        name = '',
+    const uid = $props.id();
+
+    let {
+        id = uid,
+        name = id,
         checked = $bindable(false),
-        value = '',
+        value = 'on',
         label = '',
         description = '',
         disabled = false,
         error = '',
         indeterminate = false,
         size = 'md',
-        onchange = null
+        onchange = () => {},
+        ...rest
     } = $props();
-    
-    let inputId = $derived(id || `checkbox-${Math.random().toString(36).substr(2, 9)}`);
-    let inputName = $derived(name || inputId);
-    
-    const sizes = {
-        sm: 'w-4 h-4',
-        md: 'w-5 h-5',
-        lg: 'w-6 h-6'
-    };
-    
-    function handleChange(event) {
-        checked = event.target.checked;
-        onchange?.(checked);
-    }
+
+    const sizes = { sm: 'size-4', md: 'size-5', lg: 'size-6' };
 </script>
 
-<div class="flex items-start gap-3">
-    <div class="flex items-center h-5">
-        <input
-            type="checkbox"
-            id={inputId}
-            name={inputName}
-            {value}
-            checked={checked}
-            {disabled}
-            onchange={handleChange}
-            class="{sizes[size]} rounded border-gray-300 text-primary-600 
-                   focus:ring-primary-500 focus:ring-offset-0
-                   disabled:opacity-50 disabled:cursor-not-allowed
-                   {error ? 'border-red-500' : ''}"
-        />
-    </div>
-    
-    {#if label || description}
-        <div class="flex-1">
+<div class="flex gap-3 {description || error ? 'items-start' : 'items-center'}">
+    <input
+        type="checkbox"
+        {id}
+        {name}
+        {value}
+        bind:checked
+        {indeterminate}
+        {disabled}
+        onchange={() => onchange(checked)}
+        class="{sizes[size]} shrink-0 rounded disabled:cursor-not-allowed disabled:opacity-50"
+        aria-invalid={error ? 'true' : undefined}
+        {...rest}
+    />
+
+    {#if label || description || error}
+        <div class="min-w-0 flex-1">
             {#if label}
-                <label 
-                    for={inputId} 
-                    class="text-sm font-medium text-gray-700 {disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
+                <label
+                    for={id}
+                    class="block text-sm font-medium text-gray-700 {disabled
+                        ? 'cursor-not-allowed opacity-50'
+                        : 'cursor-pointer'}"
                 >
                     {label}
                 </label>
             {/if}
             {#if description}
-                <p class="text-xs text-gray-500 mt-0.5">{description}</p>
+                <p class="mt-0.5 text-xs text-gray-500">{description}</p>
             {/if}
             {#if error}
-                <p class="text-sm text-red-600 mt-1">{error}</p>
+                <p class="mt-1 text-sm text-red-600">{error}</p>
             {/if}
         </div>
     {/if}

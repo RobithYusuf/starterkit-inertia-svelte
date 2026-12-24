@@ -1,185 +1,136 @@
 <script>
-    import { router } from '@inertiajs/svelte';
-    import TableCell from './TableCell.svelte';
-    import TableAction from './TableAction.svelte';
+    import EmptyState from '@/Components/UI/EmptyState.svelte';
+    import Select from '@/Components/UI/Form/Select.svelte';
     import Pagination from '@/Components/UI/Pagination.svelte';
-    import SelectDropdown from '@/Components/UI/SelectDropdown.svelte';
-    
-    let { 
-        columns = [], 
-        data = [], 
-        meta = {}, 
-        links = {}, 
-        editRoute = '', 
-        emptyMessage = 'No data found', 
-        loadingData = false, 
-        currentSortField = '', 
-        currentSortOrder = '', 
-        actionLabels = { edit: 'Edit', delete: 'Delete', view: 'View' }, 
-        perPage = $bindable(10), 
-        perPageOptions = [10, 25, 50, 100],
-        onsort = () => {},
-        ondelete = () => {},
-        onview = () => {},
-        onpage = () => {},
-        onperPageChange = () => {}
+    import TableCell from './TableCell.svelte';
+
+    /**
+     * columns: { key, label, type?, sortable?, align?, className?, badgeVariants? }
+     *   type: text, user, badge, status, date, number, currency, or the name of your
+     *   own type, which is rendered by the "cell" snippet.
+     * rows: a Laravel paginator, or an array of rows.
+     * table: the state from useTable(), needed for sorting and pagination.
+     */
+    let {
+        columns = [],
+        rows = [],
+        table = null,
+        perPageOptions = [],
+        emptyMessage = 'No data found',
+        emptyDescription = '',
+        cell,
+        actions,
     } = $props();
-    
-    let perPageSelectOptions = $derived(perPageOptions.map(num => ({
-        value: num,
-        label: num.toString()
-    })));
-    
-    function handleSort(field) {
-        if (!columns.find(col => col.key === field)?.sortable) return;
-        
-        let order = 'asc';
-        if (currentSortField === field && currentSortOrder === 'asc') {
-            order = 'desc';
-        }
-        
-        onsort({ field, order });
-    }
-    
-    function handleDelete(id) {
-        ondelete(id);
-    }
-    
-    function handleView(id) {
-        onview(id);
-    }
-    
-    function handlePageChange(page) {
-        onpage(page);
-    }
-    
-    function handlePerPageChange(newValue) {
-        perPage = newValue;
-        onperPageChange(parseInt(newValue));
-    }
-    
-    function getCellValue(row, column) {
-        if (column.key.includes('.')) {
-            const keys = column.key.split('.');
-            let value = row;
-            for (const key of keys) {
-                value = value?.[key];
-            }
-            return value;
-        }
-        return row[column.key];
+
+    const cellTypes = ['text', 'user', 'badge', 'status', 'date', 'number', 'currency'];
+
+    let data = $derived(Array.isArray(rows) ? rows : rows.data);
+    let loading = $derived(table?.loading ?? false);
+
+    const alignment = { center: 'text-center', right: 'text-right' };
+
+    // Supports nested values, for example 'author.name'.
+    const valueOf = (row, key) => key.split('.').reduce((value, part) => value?.[part], row);
+
+    const orderOf = (column) => (table?.filters.sort_field === column.key ? table.filters.sort_order : null);
+
+    function sort(column) {
+        table.sort({ field: column.key, order: orderOf(column) === 'asc' ? 'desc' : 'asc' });
     }
 </script>
 
-<div class="overflow-hidden rounded-lg border border-gray-200 datatable-container {loadingData ? 'datatable-loading' : ''}">
-    <div class="overflow-x-auto">
-        <table class="w-full">
-            <thead class="bg-gray-50 border-b border-gray-200">
+<div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-x-auto transition-opacity {loading ? 'opacity-50' : ''}" aria-busy={loading}>
+        <table class="w-full text-sm text-gray-900">
+            <thead class="border-b border-gray-200 bg-gray-50 text-xs tracking-wider text-gray-600 uppercase">
                 <tr>
-                    {#each columns as column}
-                        <th 
-                            class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider {column.className || ''} {column.align === 'center' ? 'text-center' : column.align === 'right' ? 'text-right' : ''} {column.sortable ? 'cursor-pointer hover:bg-gray-100' : ''}"
-                            onclick={() => handleSort(column.key)}
+                    {#each columns as column (column.key)}
+                        {const order = $derived(orderOf(column))}
+                        <th
+                            scope="col"
+                            class="px-4 py-3 font-semibold {alignment[column.align] ?? 'text-left'} {column.className ??
+                                ''}"
+                            aria-sort={order ? (order === 'asc' ? 'ascending' : 'descending') : undefined}
                         >
-                            <div class="flex items-center {column.align === 'center' ? 'justify-center' : column.align === 'right' ? 'justify-end' : ''}">
+                            {#if column.sortable && table}
+                                <button
+                                    type="button"
+                                    onclick={() => sort(column)}
+                                    class="inline-flex items-center gap-1.5 font-semibold uppercase hover:text-gray-900"
+                                >
+                                    {column.label}
+                                    <i
+                                        class="fas {order
+                                            ? `fa-sort-${order === 'asc' ? 'up' : 'down'}`
+                                            : 'fa-sort'} {order ? 'text-primary-600' : 'text-gray-400'}"
+                                        aria-hidden="true"
+                                    ></i>
+                                </button>
+                            {:else}
                                 {column.label}
-                                {#if column.sortable}
-                                    <span class="ml-1">
-                                        {#if currentSortField === column.key}
-                                            {#if currentSortOrder === 'asc'}
-                                                <i class="fas fa-sort-up text-primary-600"></i>
-                                            {:else}
-                                                <i class="fas fa-sort-down text-primary-600"></i>
-                                            {/if}
-                                        {:else}
-                                            <i class="fas fa-sort text-gray-400"></i>
-                                        {/if}
-                                    </span>
-                                {/if}
-                            </div>
+                            {/if}
                         </th>
                     {/each}
+                    {#if actions}
+                        <th scope="col" class="px-4 py-3 text-right font-semibold">Actions</th>
+                    {/if}
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-200 bg-white">
-                {#if loadingData}
-                    <tr>
-                        <td colspan={columns.length} class="px-4 py-8 text-center">
-                            <div class="flex justify-center items-center space-x-2">
-                                <i class="fas fa-spinner fa-spin text-primary-600 text-xl"></i>
-                                <span class="text-gray-600">Loading...</span>
-                            </div>
-                        </td>
+            <tbody class="divide-y divide-gray-200">
+                {#each data as row, index (row.id ?? index)}
+                    <tr class="transition-colors hover:bg-gray-50">
+                        {#each columns as column (column.key)}
+                            {const type = $derived(column.type ?? 'text')}
+                            <td class="px-4 py-3 {alignment[column.align] ?? ''} {column.className ?? ''}">
+                                {#if cell && !cellTypes.includes(type)}
+                                    {@render cell(row, column)}
+                                {:else}
+                                    <TableCell
+                                        value={valueOf(row, column.key)}
+                                        {type}
+                                        {row}
+                                        badgeVariants={column.badgeVariants}
+                                    />
+                                {/if}
+                            </td>
+                        {/each}
+                        {#if actions}
+                            <td class="px-4 py-3">
+                                <div class="flex justify-end gap-2">{@render actions(row)}</div>
+                            </td>
+                        {/if}
                     </tr>
-                {:else if data.length > 0}
-                    {#each data as row, index (row.id || index)}
-                        <tr 
-                            class="hover:bg-gray-50 transition-colors">
-                            {#each columns as column}
-                                <td class="px-4 py-3 text-sm {column.className || ''} {column.align === 'center' ? 'text-center' : column.align === 'right' ? 'text-right' : ''}">
-                                    {#if column.type === 'actions'}
-                                        <TableAction 
-                                            itemId={row.id}
-                                            editRoute={editRoute}
-                                            {actionLabels}
-                                            canEdit={column.actions?.edit !== false}
-                                            canDelete={column.actions?.delete !== false}
-                                            canView={column.actions?.view === true}
-                                            ondelete={() => handleDelete(row.id)}
-                                            onview={() => handleView(row.id)}
-                                        />
-                                    {:else}
-                                        <TableCell 
-                                            value={getCellValue(row, column)}
-                                            type={column.type}
-                                            row={row}
-                                            badgeVariants={column.badgeVariants}
-                                        />
-                                    {/if}
-                                </td>
-                            {/each}
-                        </tr>
-                    {/each}
                 {:else}
                     <tr>
-                        <td colspan={columns.length} class="px-4 py-12 text-center">
-                            <div class="flex flex-col items-center text-gray-400">
-                                <i class="fas fa-inbox text-4xl mb-3"></i>
-                                <p class="text-lg font-medium">{emptyMessage}</p>
-                                <p class="text-sm mt-1">Try adjusting your search or filters</p>
-                            </div>
+                        <td colspan={columns.length + (actions ? 1 : 0)}>
+                            <EmptyState title={emptyMessage} description={emptyDescription} />
                         </td>
                     </tr>
-                {/if}
+                {/each}
             </tbody>
         </table>
     </div>
-    
-    <!-- Pagination and Per Page Selector -->
-    {#if meta && meta.total > 0}
-        <div class="px-4 py-3 bg-gray-50 border-t border-gray-200">
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 w-full">
-                <!-- Per Page Selector -->
-                <div class="flex items-center gap-2 order-1 sm:order-none">
-                    <span class="text-sm text-gray-600">Show</span>
-                    <div class="w-[72px]">
-                        <SelectDropdown 
-                            bind:value={perPage}
-                            options={perPageSelectOptions}
-                            onchange={(val) => handlePerPageChange(val || perPage)}
+
+    {#if table && rows.total > 0}
+        <div
+            class="flex flex-col items-center justify-between gap-4 border-t border-gray-200 bg-gray-50 px-4 py-3 lg:flex-row"
+        >
+            {#if perPageOptions.length > 1}
+                <div class="flex shrink-0 items-center gap-2 text-sm text-gray-600">
+                    Show
+                    <div class="w-20">
+                        <Select
+                            value={table.filters.per_page}
+                            options={perPageOptions}
+                            size="sm"
+                            onchange={table.setPerPage}
+                            aria-label="Rows per page"
                         />
                     </div>
-                    <span class="text-sm text-gray-600">entries</span>
+                    rows
                 </div>
-                
-                <!-- Pagination Component -->
-                <Pagination 
-                    {meta} 
-                    {links} 
-                    onpageChange={(page) => handlePageChange(page)}
-                />
-            </div>
+            {/if}
+            <Pagination meta={rows} onpageChange={table.load} />
         </div>
     {/if}
 </div>
-

@@ -1,7 +1,13 @@
 <script>
-    let { 
-        id = '',
-        name = '',
+    import Field from './Field.svelte';
+    import { controlClass } from './styles.js';
+
+    const uid = $props.id();
+
+    // The value is a comma separated string, for example 'php,laravel'.
+    let {
+        id = uid,
+        name = id,
         value = $bindable(''),
         label = '',
         placeholder = '',
@@ -10,159 +16,123 @@
         disabled = false,
         maxTags = null,
         allowDuplicates = false,
-        validateTag = null,
+        validateTag = () => true,
         suggestions = [],
         size = 'md',
-        onchange = null
+        onchange = () => {},
     } = $props();
-    
-    let inputId = $derived(id || `taginput-${Math.random().toString(36).substr(2, 9)}`);
-    let inputName = $derived(name || inputId);
-    
-    let inputValue = $state('');
-    let inputRef = $state(null);
-    let showSuggestions = $state(false);
-    
-    // Parse value as array
-    let tags = $derived(value ? value.split(',').filter(t => t.trim()) : []);
-    
-    let filteredSuggestions = $derived(
-        suggestions.filter(s => 
-            s.toLowerCase().includes(inputValue.toLowerCase()) &&
-            (allowDuplicates || !tags.includes(s))
-        )
+
+    let query = $state('');
+    let input = $state();
+    let focused = $state(false);
+
+    let tags = $derived(value ? value.split(',').filter((tag) => tag.trim()) : []);
+    let isFull = $derived(maxTags !== null && tags.length >= maxTags);
+
+    let matches = $derived(
+        focused && query
+            ? suggestions
+                  .filter((tag) => tag.toLowerCase().includes(query.toLowerCase()))
+                  .filter((tag) => allowDuplicates || !tags.includes(tag))
+                  .slice(0, 5)
+            : [],
     );
-    
+
     const sizes = {
         sm: 'min-h-[34px] text-sm',
         md: 'min-h-[42px] text-sm',
-        lg: 'min-h-[46px] text-base'
+        lg: 'min-h-[46px] text-base',
     };
-    
-    function updateValue(newTags) {
+
+    function update(newTags) {
         value = newTags.join(',');
-        onchange?.(newTags);
+        onchange(newTags);
     }
-    
-    function addTag(tag) {
-        const trimmedTag = tag.trim();
-        if (!trimmedTag) return;
-        
-        if (maxTags && tags.length >= maxTags) return;
-        if (!allowDuplicates && tags.includes(trimmedTag)) return;
-        if (validateTag && !validateTag(trimmedTag)) return;
-        
-        updateValue([...tags, trimmedTag]);
-        inputValue = '';
-        showSuggestions = false;
+
+    function add(text) {
+        const tag = text.trim();
+
+        if (!tag || isFull || (!allowDuplicates && tags.includes(tag)) || !validateTag(tag)) return;
+
+        update([...tags, tag]);
+        query = '';
     }
-    
-    function removeTag(index) {
-        const newTags = tags.filter((_, i) => i !== index);
-        updateValue(newTags);
-    }
-    
+
+    const removeAt = (position) => update(tags.filter((_, index) => index !== position));
+
     function handleKeydown(event) {
-        if (event.key === 'Enter' || event.key === ',') {
+        if (event.key === ',' || (event.key === 'Enter' && query)) {
             event.preventDefault();
-            addTag(inputValue);
-        } else if (event.key === 'Backspace' && !inputValue && tags.length > 0) {
-            removeTag(tags.length - 1);
-        } else if (event.key === 'Escape') {
-            showSuggestions = false;
+            add(query);
+        } else if (event.key === 'Backspace' && !query && tags.length > 0) {
+            removeAt(tags.length - 1);
         }
-    }
-    
-    function handleInput() {
-        showSuggestions = inputValue.length > 0 && filteredSuggestions.length > 0;
-    }
-    
-    function selectSuggestion(suggestion) {
-        addTag(suggestion);
-        inputRef?.focus();
-    }
-    
-    function handleBlur() {
-        setTimeout(() => {
-            showSuggestions = false;
-        }, 150);
     }
 </script>
 
-<div>
-    {#if label}
-        <label for={inputId} class="block text-sm font-medium text-gray-700 mb-1">
-            {label}
-            {#if required}
-                <span class="text-red-500">*</span>
-            {/if}
-        </label>
-    {/if}
-    
-    <input type="hidden" name={inputName} {value} />
-    
+<Field {id} {label} {required} {error} hint={maxTags ? `${tags.length} / ${maxTags} tags` : ''}>
+    <input type="hidden" {name} {value} />
+
     <div class="relative">
+        <!-- A click next to the tags focuses the input, which is reachable by keyboard itself. -->
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div 
-            onclick={() => inputRef?.focus()}
-            class="flex flex-wrap gap-1.5 items-center px-3 py-2 {sizes[size]} border rounded-lg 
-                   transition-all duration-200 cursor-text
-                   focus-within:ring-2 focus-within:ring-primary-500/20 focus-within:border-primary-500
-                   {error ? 'border-red-500 bg-red-50' : 'border-gray-300 hover:border-gray-400'}
-                   {disabled ? 'bg-gray-100 cursor-not-allowed' : 'bg-white'}"
+        <div
+            onclick={(event) => event.target === event.currentTarget && input?.focus()}
+            class="{controlClass({ error, disabled })} flex cursor-text flex-wrap items-center gap-1.5 px-3 py-2
+                focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 {sizes[size]}"
         >
-            {#each tags as tag, index}
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-primary-100 text-primary-700 text-sm rounded-full">
+            {#each tags as tag, index (`${index}-${tag}`)}
+                <span
+                    class="inline-flex items-center gap-1 rounded-full bg-primary-100 px-2 py-0.5 text-sm text-primary-700"
+                >
                     {tag}
                     {#if !disabled}
-                        <button 
+                        <button
                             type="button"
-                            onclick={() => removeTag(index)}
-                            class="hover:text-primary-900 focus:outline-none"
+                            onclick={() => removeAt(index)}
+                            class="text-xs hover:text-primary-900"
+                            aria-label="Remove {tag}"
                         >
-                            <i class="fas fa-times text-xs"></i>
+                            <i class="fas fa-times" aria-hidden="true"></i>
                         </button>
                     {/if}
                 </span>
             {/each}
-            
-            {#if !disabled && (!maxTags || tags.length < maxTags)}
-                <input
-                    bind:this={inputRef}
-                    type="text"
-                    id={inputId}
-                    bind:value={inputValue}
-                    oninput={handleInput}
-                    onkeydown={handleKeydown}
-                    onblur={handleBlur}
-                    onfocus={() => showSuggestions = inputValue.length > 0 && filteredSuggestions.length > 0}
-                    {placeholder}
-                    class="flex-1 min-w-[120px] border-none outline-none bg-transparent text-sm"
-                />
-            {/if}
+
+            <input
+                bind:this={input}
+                type="text"
+                {id}
+                bind:value={query}
+                onkeydown={handleKeydown}
+                onfocus={() => (focused = true)}
+                onblur={() => (focused = false)}
+                {placeholder}
+                disabled={disabled || isFull}
+                class="min-w-[120px] flex-1 bg-transparent text-sm outline-none {isFull ? 'hidden' : ''}"
+                aria-invalid={error ? 'true' : undefined}
+                aria-describedby={error || maxTags ? `${id}-message` : undefined}
+            />
         </div>
-        
-        <!-- Suggestions dropdown -->
-        {#if showSuggestions && filteredSuggestions.length > 0}
-            <div class="absolute z-50 w-full mt-1 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden">
-                {#each filteredSuggestions.slice(0, 5) as suggestion}
-                    <!-- svelte-ignore a11y_click_events_have_key_events -->
-                    <!-- svelte-ignore a11y_no_static_element_interactions -->
-                    <div 
-                        onclick={() => selectSuggestion(suggestion)}
-                        class="px-3 py-2 text-sm cursor-pointer hover:bg-gray-100"
+
+        {#if matches.length > 0}
+            <div
+                class="absolute z-50 mt-1 w-full overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
+            >
+                {#each matches as tag (tag)}
+                    <!-- Keeping the focus in the input keeps the list open until the click is handled. -->
+                    <button
+                        type="button"
+                        tabindex="-1"
+                        onmousedown={(event) => event.preventDefault()}
+                        onclick={() => add(tag)}
+                        class="block w-full px-3 py-2 text-left text-sm hover:bg-gray-100"
                     >
-                        {suggestion}
-                    </div>
+                        {tag}
+                    </button>
                 {/each}
             </div>
         {/if}
     </div>
-    
-    {#if error}
-        <p class="mt-1 text-sm text-red-600">{error}</p>
-    {:else if maxTags}
-        <p class="mt-1 text-xs text-gray-500">{tags.length} / {maxTags} tags</p>
-    {/if}
-</div>
+</Field>

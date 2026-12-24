@@ -1,6 +1,7 @@
 <script>
-    // Svelte 5: Using $props() for all props
-    let { 
+    import { Link } from '@inertiajs/svelte';
+
+    let {
         type = 'button',
         variant = 'primary',
         size = 'md',
@@ -11,151 +12,56 @@
         href = null,
         external = false,
         class: className = '',
-        onclick = null,
         children,
-        ...restProps
+        ...rest
     } = $props();
-    
-    const baseStyles = {
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '0.5rem',
-        fontWeight: '500',
-        borderRadius: '0.5rem',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        transition: 'all 0.2s ease',
-        border: 'none',
-        textDecoration: 'none',
-        opacity: disabled ? '0.5' : '1',
-        outline: 'none',
-        userSelect: 'none'
-    };
-    
+
     const variants = {
-        primary: {
-            background: 'linear-gradient(to right, var(--theme-primary-600), var(--theme-primary-700))',
-            color: 'white',
-            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1)',
-            ':hover': {
-                background: 'linear-gradient(to right, var(--theme-primary-700), var(--theme-primary-800))',
-                boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
-            }
-        },
-        secondary: {
-            background: 'white',
-            color: '#374151',
-            border: '1px solid #d1d5db',
-            ':hover': {
-                background: '#f9fafb',
-                borderColor: '#9ca3af'
-            }
-        },
-        success: {
-            background: 'linear-gradient(to right, #059669, #047857)',
-            color: 'white',
-            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1)',
-            ':hover': {
-                background: 'linear-gradient(to right, #047857, #065f46)',
-                boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
-            }
-        },
-        danger: {
-            background: 'linear-gradient(to right, #dc2626, #b91c1c)',
-            color: 'white',
-            boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1)',
-            ':hover': {
-                background: 'linear-gradient(to right, #b91c1c, #991b1b)',
-                boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
-            }
-        },
-        ghost: {
-            background: 'transparent',
-            color: '#374151',
-            border: '1px solid #e5e7eb',
-            ':hover': {
-                background: '#f9fafb',
-                borderColor: '#d1d5db'
-            }
-        }
+        primary:
+            'bg-linear-to-r from-primary-600 to-primary-700 text-white shadow-sm hover:from-primary-700 hover:to-primary-800',
+        secondary: 'border border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50',
+        success:
+            'bg-linear-to-r from-emerald-600 to-emerald-700 text-white shadow-sm hover:from-emerald-700 hover:to-emerald-800',
+        danger: 'bg-linear-to-r from-red-600 to-red-700 text-white shadow-sm hover:from-red-700 hover:to-red-800',
+        ghost: 'border border-gray-200 bg-transparent text-gray-700 hover:border-gray-300 hover:bg-gray-50',
     };
-    
+
     const sizes = {
-        sm: {
-            padding: '0.375rem 0.75rem',
-            fontSize: '0.875rem'
-        },
-        md: {
-            padding: '0.5rem 1rem',
-            fontSize: '0.875rem'
-        },
-        lg: {
-            padding: '0.625rem 1.25rem',
-            fontSize: '1rem'
-        }
+        sm: 'px-3 py-1.5 text-sm',
+        md: 'px-4 py-2 text-sm',
+        lg: 'px-5 py-2.5 text-base',
     };
-    
-    let hovering = $state(false);
-    
-    // Svelte 5: Using $derived for computed values
-    let currentVariant = $derived(variants[variant] || variants.primary);
-    let currentSize = $derived(sizes[size] || sizes.md);
-    let buttonStyles = $derived({
-        ...baseStyles,
-        ...currentVariant,
-        ...currentSize,
-        ...(hovering && !disabled && currentVariant[':hover'] ? currentVariant[':hover'] : {})
-    });
-    
-    let styleString = $derived(Object.entries(buttonStyles)
-        .filter(([key]) => !key.startsWith(':'))
-        .map(([key, value]) => {
-            const cssKey = key.replace(/([A-Z])/g, '-$1').toLowerCase();
-            return `${cssKey}: ${value}`;
-        })
-        .join('; '));
+
+    // A loading button cannot be submitted twice.
+    let isDisabled = $derived(disabled || loading);
+
+    let classes = $derived(
+        [
+            'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors select-none',
+            'disabled:pointer-events-none disabled:opacity-50',
+            variants[variant] ?? variants.primary,
+            sizes[size] ?? sizes.md,
+            className,
+        ].join(' '),
+    );
 </script>
 
-{#if href}
-    <a
-        {href}
-        style={styleString}
-        class={className}
-        target={external ? '_blank' : undefined}
-        rel={external ? 'noopener noreferrer' : undefined}
-        onmouseenter={() => hovering = true}
-        onmouseleave={() => hovering = false}
-        {...restProps}
-    >
-        {#if loading}
-            <i class="fas fa-spinner fa-spin"></i>
-        {:else if icon && iconPosition === 'left'}
-            <i class={icon}></i>
-        {/if}
-        {@render children?.()}
-        {#if icon && iconPosition === 'right' && !loading}
-            <i class={icon}></i>
-        {/if}
-    </a>
+{#snippet content()}
+    {#if loading}
+        <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
+    {:else if icon && iconPosition === 'left'}
+        <i class={icon} aria-hidden="true"></i>
+    {/if}
+    {@render children?.()}
+    {#if icon && iconPosition === 'right' && !loading}
+        <i class={icon} aria-hidden="true"></i>
+    {/if}
+{/snippet}
+
+{#if href && !isDisabled && external}
+    <a {href} class={classes} target="_blank" rel="noopener noreferrer" {...rest}>{@render content()}</a>
+{:else if href && !isDisabled}
+    <Link {href} class={classes} {...rest}>{@render content()}</Link>
 {:else}
-    <button
-        {type}
-        {disabled}
-        style={styleString}
-        class={className}
-        onclick={onclick}
-        onmouseenter={() => hovering = true}
-        onmouseleave={() => hovering = false}
-        {...restProps}
-    >
-        {#if loading}
-            <i class="fas fa-spinner fa-spin"></i>
-        {:else if icon && iconPosition === 'left'}
-            <i class={icon}></i>
-        {/if}
-        {@render children?.()}
-        {#if icon && iconPosition === 'right' && !loading}
-            <i class={icon}></i>
-        {/if}
-    </button>
+    <button {type} class={classes} disabled={isDisabled} {...rest}>{@render content()}</button>
 {/if}

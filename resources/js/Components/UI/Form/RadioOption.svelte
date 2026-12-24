@@ -1,111 +1,57 @@
 <script>
-    let { 
-        id, 
-        name, 
-        value, 
-        groupValue = $bindable(), 
-        title = '', 
-        description = '', 
-        icon = null, 
-        variant = 'default', 
-        disabled = false 
+    const uid = $props.id();
+
+    let {
+        id = uid,
+        name,
+        value,
+        groupValue = $bindable(),
+        title = '',
+        description = '',
+        icon = null,
+        variant = 'default',
+        disabled = false,
     } = $props();
-    
+
+    const variants = {
+        default: { card: 'border-primary-600 bg-primary-50', dot: 'border-primary-600 bg-primary-600' },
+        success: { card: 'border-green-500 bg-green-50', dot: 'border-green-500 bg-green-500' },
+        danger: { card: 'border-red-500 bg-red-50', dot: 'border-red-500 bg-red-500' },
+    };
+
     let checked = $derived(groupValue === value);
-    
-    function handleClick() {
-        if (!disabled) {
-            groupValue = value;
-        }
-    }
-    
-    let colors = $derived.by(() => {
-        const colorMap = {
-            default: {
-                border: checked ? 'var(--theme-primary-600)' : '#e5e7eb',
-                bg: checked ? 'var(--theme-primary-50)' : 'white',
-                icon: checked ? 'var(--theme-primary-600)' : '#9ca3af',
-                check: 'var(--theme-primary-600)'
-            },
-            success: {
-                border: checked ? '#10b981' : '#e5e7eb',
-                bg: checked ? '#d1fae5' : 'white',
-                icon: checked ? '#10b981' : '#9ca3af',
-                check: '#10b981'
-            },
-            danger: {
-                border: checked ? '#ef4444' : '#e5e7eb',
-                bg: checked ? '#fee2e2' : 'white',
-                icon: checked ? '#ef4444' : '#9ca3af',
-                check: '#ef4444'
-            }
-        };
-        return colorMap[variant] || colorMap.default;
-    });
+    let colors = $derived(variants[variant] ?? variants.default);
 </script>
 
-<label 
+<label
     for={id}
-    class="relative block p-3 rounded-lg border transition-all duration-200 cursor-pointer
-           {disabled ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-sm'}"
-    style="
-        border-color: {colors.border};
-        background-color: {colors.bg};
-    "
+    class="relative flex items-start gap-3 rounded-lg border p-3 transition-colors
+        has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-primary-500
+        {checked ? colors.card : 'border-gray-200 bg-white'}
+        {disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}
+        {!checked && !disabled ? 'hover:border-gray-300 hover:bg-gray-50' : ''}"
 >
-    <input
-        {id}
-        type="radio"
-        {name}
-        {value}
-        bind:group={groupValue}
-        {disabled}
-        class="sr-only"
-    />
-    
-    <div class="flex items-start">
-        <!-- Custom Radio Circle -->
-        <div class="flex items-center justify-center w-5 h-5 rounded-full border-2 transition-all duration-200 flex-shrink-0 mt-0.5"
-             style="border-color: {checked ? colors.check : '#d1d5db'}">
-            {#if checked}
-                <div class="w-2 h-2 rounded-full transition-all duration-200"
-                     style="background-color: {colors.check}"></div>
-            {/if}
-        </div>
-        
-        <!-- Content -->
-        <div class="ml-3 flex-1">
-            <div class="flex items-start">
-                {#if icon}
-                    <i class="{icon} text-base mr-2.5 flex-shrink-0 mt-0.5" 
-                       style="color: {colors.icon}"></i>
-                {/if}
-                
-                <div class="flex-1">
-                    <div class="text-sm font-medium text-gray-900">
-                        {title}
-                    </div>
-                    {#if description}
-                        <div class="mt-0.5 text-xs text-gray-500">
-                            {description}
-                        </div>
-                    {/if}
-                </div>
-            </div>
-        </div>
-    </div>
-</label>
+    <input {id} type="radio" {name} {value} bind:group={groupValue} {disabled} class="sr-only" />
 
-<style>
-    /* Focus styles - single focus ring */
-    label:has(input:focus-visible) {
-        outline: 2px solid var(--theme-primary-500);
-        outline-offset: 1px;
-    }
-    
-    /* Hover styles when not checked and not disabled */
-    label:not(:has(input:checked)):not(:has(input:disabled)):hover {
-        border-color: #d1d5db;
-        background-color: #f9fafb;
-    }
-</style>
+    <span
+        class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 {checked
+            ? colors.dot
+            : 'border-gray-300'}"
+        aria-hidden="true"
+    >
+        {#if checked}
+            <span class="size-2 rounded-full bg-white"></span>
+        {/if}
+    </span>
+
+    {#if icon}
+        <i class="{icon} mt-1 text-gray-500" aria-hidden="true"></i>
+    {/if}
+
+    <span class="min-w-0 flex-1">
+        <span class="block text-sm font-medium text-gray-900">{title}</span>
+        {#if description}
+            <span class="mt-0.5 block text-xs text-gray-500">{description}</span>
+        {/if}
+    </span>
+</label>

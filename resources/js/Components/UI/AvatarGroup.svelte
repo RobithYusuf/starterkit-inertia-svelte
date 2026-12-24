@@ -1,47 +1,38 @@
 <script>
     import Avatar from './Avatar.svelte';
-    
-    let { 
-        avatars = [],
-        max = 4,
-        size = 'md',
-        spacing = 'tight'
-    } = $props();
-    
-    let displayAvatars = $derived(avatars.slice(0, max));
+
+    let { avatars = [], max = 4, size = 'md', spacing = 'tight' } = $props();
+
     let remaining = $derived(avatars.length - max);
-    
+
     const spacings = {
         tight: '-space-x-2',
         normal: '-space-x-1',
-        loose: 'space-x-1'
+        loose: 'space-x-1',
     };
-    
+
     const sizes = {
-        xs: 'w-6 h-6 text-xs',
-        sm: 'w-8 h-8 text-xs',
-        md: 'w-10 h-10 text-sm',
-        lg: 'w-12 h-12 text-sm',
-        xl: 'w-16 h-16 text-base'
+        xs: 'size-6 text-xs',
+        sm: 'size-8 text-xs',
+        md: 'size-10 text-sm',
+        lg: 'size-12 text-sm',
+        xl: 'size-16 text-base',
     };
 </script>
 
 <div class="flex items-center {spacings[spacing]}">
-    {#each displayAvatars as avatar}
-        <Avatar 
-            src={avatar.src}
-            name={avatar.name}
-            {size}
-            showBorder={true}
-        />
+    {#each avatars.slice(0, max) as avatar, index (index)}
+        <Avatar src={avatar.src} name={avatar.name} {size} showBorder />
     {/each}
-    
+
     {#if remaining > 0}
-        <div 
-            class="{sizes[size]} rounded-full bg-gray-200 text-gray-600 font-medium
-                   flex items-center justify-center ring-2 ring-white"
+        <span
+            class="z-0 flex items-center justify-center rounded-full bg-gray-200 font-medium text-gray-600 ring-2 ring-white {sizes[
+                size
+            ]}"
+            aria-label="{remaining} more"
         >
             +{remaining}
-        </div>
+        </span>
     {/if}
 </div>

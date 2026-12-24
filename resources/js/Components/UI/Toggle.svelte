@@ -1,72 +1,50 @@
 <script>
-    let { 
+    let {
         checked = $bindable(false),
         disabled = false,
         size = 'md',
         label = '',
         labelPosition = 'right',
-        onchange = null
+        onchange = () => {},
+        ...rest
     } = $props();
-    
+
     const sizes = {
-        sm: {
-            track: 'w-8 h-4',
-            thumb: 'w-3 h-3',
-            translate: 'translate-x-4'
-        },
-        md: {
-            track: 'w-11 h-6',
-            thumb: 'w-5 h-5',
-            translate: 'translate-x-5'
-        },
-        lg: {
-            track: 'w-14 h-7',
-            thumb: 'w-6 h-6',
-            translate: 'translate-x-7'
-        }
+        sm: { track: 'h-4 w-8', thumb: 'size-3', on: 'translate-x-4.5' },
+        md: { track: 'h-6 w-11', thumb: 'size-5', on: 'translate-x-5.5' },
+        lg: { track: 'h-7 w-14', thumb: 'size-6', on: 'translate-x-7.5' },
     };
-    
-    let currentSize = $derived(sizes[size] || sizes.md);
-    
-    function handleToggle() {
-        if (disabled) return;
+
+    let style = $derived(sizes[size] ?? sizes.md);
+
+    function toggle() {
         checked = !checked;
-        onchange?.(checked);
-    }
-    
-    function handleKeydown(event) {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            handleToggle();
-        }
+        onchange(checked);
     }
 </script>
 
-<label class="inline-flex items-center gap-3 {disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}">
-    {#if label && labelPosition === 'left'}
-        <span class="text-sm font-medium text-gray-700">{label}</span>
-    {/if}
-    
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div
-        role="switch"
-        aria-checked={checked}
-        tabindex={disabled ? -1 : 0}
-        onclick={handleToggle}
-        onkeydown={handleKeydown}
-        class="relative inline-flex items-center rounded-full transition-colors duration-200
-               {currentSize.track}
-               {checked ? 'bg-primary-600' : 'bg-gray-300'}
-               {disabled ? '' : 'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2'}"
+<button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    {disabled}
+    onclick={toggle}
+    class="inline-flex items-center gap-3 rounded-full disabled:cursor-not-allowed disabled:opacity-50
+        {labelPosition === 'left' ? 'flex-row-reverse' : ''}"
+    {...rest}
+>
+    <span
+        class="flex shrink-0 items-center rounded-full transition-colors {style.track} {checked
+            ? 'bg-primary-600'
+            : 'bg-gray-300'}"
     >
-        <span 
-            class="inline-block rounded-full bg-white shadow transform transition-transform duration-200
-                   {currentSize.thumb}
-                   {checked ? currentSize.translate : 'translate-x-0.5'}"
+        <span
+            class="rounded-full bg-white shadow transition-transform {style.thumb} {checked
+                ? style.on
+                : 'translate-x-0.5'}"
         ></span>
-    </div>
-    
-    {#if label && labelPosition === 'right'}
+    </span>
+    {#if label}
         <span class="text-sm font-medium text-gray-700">{label}</span>
     {/if}
-</label>
+</button>

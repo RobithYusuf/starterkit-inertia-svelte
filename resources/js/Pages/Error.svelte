@@ -1,80 +1,33 @@
-<script>
-    import GuestLayout from '@/Components/Layouts/GuestLayout.svelte';
-    import Button from '@/Components/UI/Button.svelte';
-    
-    let { status } = $props();
-    
-    const errors = {
-        403: {
-            title: 'Forbidden',
-            message: 'You do not have permission to access this resource.'
-        },
-        404: {
-            title: 'Page Not Found',
-            message: 'The page you are looking for could not be found.'
-        },
-        419: {
-            title: 'Page Expired',
-            message: 'The page has expired. Please refresh and try again.'
-        },
-        500: {
-            title: 'Server Error',
-            message: 'Something went wrong on our servers.'
-        },
-        503: {
-            title: 'Service Unavailable',
-            message: 'We are currently performing maintenance. Please try again later.'
-        }
-    };
-    
-    const error = $derived(errors[status] || {
-        title: `Error ${status}`,
-        message: 'An unexpected error occurred.'
-    });
+<script module>
+    export { default as layout } from '@/Components/Layouts/GuestLayout.svelte';
 </script>
 
-<GuestLayout>
-    <div class="flex items-center justify-center px-4 py-12 sm:py-16 md:py-24 min-h-[60vh] sm:min-h-[70vh]">
-        <div class="max-w-md w-full text-center">
-            <!-- Error Icon and Code -->
-            <div class="relative mb-6 sm:mb-8">
-                <div class="text-8xl sm:text-9xl md:text-[10rem] font-bold text-gray-100 leading-none">
-                    {status}
-                </div>
-                <div class="absolute inset-0 flex items-center justify-center">
-                    <i class="fas fa-exclamation-circle text-4xl sm:text-5xl text-gray-300"></i>
-                </div>
-            </div>
-            
-            <!-- Error Title and Message -->
-            <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800 mb-2 sm:mb-3">
-                {error.title}
-            </h1>
-            <p class="text-sm sm:text-base text-gray-600 mb-6 sm:mb-8 px-4 sm:px-0">
-                {error.message}
-            </p>
-            
-            <!-- Action Buttons -->
-            <div class="flex flex-col sm:flex-row gap-3 justify-center px-4 sm:px-0">
-                <Button 
-                    href="/"
-                    variant="primary"
-                    icon="fas fa-home"
-                    size="default"
-                    className="w-full sm:w-auto"
-                >
-                    Go to Homepage
-                </Button>
-                <Button 
-                    variant="ghost"
-                    icon="fas fa-arrow-left"
-                    size="default"
-                    className="w-full sm:w-auto"
-                    onclick={() => window.history.back()}
-                >
-                    Go Back
-                </Button>
-            </div>
-        </div>
+<script>
+    import PageTitle from '@/Components/Shared/PageTitle.svelte';
+    import Button from '@/Components/UI/Button.svelte';
+
+    let { status } = $props();
+
+    const errors = {
+        403: ['Forbidden', 'You do not have permission to access this page.'],
+        404: ['Page not found', 'The page you are looking for could not be found.'],
+        429: ['Too many requests', 'You are going a bit too fast. Please wait a moment and try again.'],
+        500: ['Server error', 'Something went wrong on our side. Please try again later.'],
+        503: ['Service unavailable', 'We are doing some maintenance. Please check back soon.'],
+    };
+
+    let [title, message] = $derived(errors[status] ?? ['Something went wrong', 'An unexpected error occurred.']);
+</script>
+
+<PageTitle {title} />
+
+<div class="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-4 py-12 text-center">
+    <p class="text-8xl leading-none font-bold text-primary-200 sm:text-9xl">{status}</p>
+    <h1 class="mt-6 text-2xl font-bold text-gray-900 sm:text-3xl">{title}</h1>
+    <p class="mt-3 text-gray-600">{message}</p>
+
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <Button href="/" icon="fas fa-home">Go to homepage</Button>
+        <Button variant="ghost" icon="fas fa-arrow-left" onclick={() => window.history.back()}>Go back</Button>
     </div>
-</GuestLayout>
+</div>

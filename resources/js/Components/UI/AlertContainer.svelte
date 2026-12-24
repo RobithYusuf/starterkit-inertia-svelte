@@ -1,59 +1,62 @@
 <script>
     import { fly } from 'svelte/transition';
     import { alertStore } from '@/Stores/alertStore.svelte.js';
-    
-    const alertStyles = {
-        success: 'bg-green-50 text-green-800 border-green-200',
-        error: 'bg-red-50 text-red-800 border-red-200',
-        warning: 'bg-yellow-50 text-yellow-800 border-yellow-200',
-        info: 'bg-blue-50 text-blue-800 border-blue-200'
+
+    const styles = {
+        success: 'border-green-200 bg-green-50 text-green-800',
+        error: 'border-red-200 bg-red-50 text-red-800',
+        warning: 'border-yellow-200 bg-yellow-50 text-yellow-800',
+        info: 'border-blue-200 bg-blue-50 text-blue-800',
     };
-    
-    const alertIcons = {
+
+    const icons = {
         success: 'fas fa-check-circle',
         error: 'fas fa-exclamation-circle',
         warning: 'fas fa-exclamation-triangle',
-        info: 'fas fa-info-circle'
+        info: 'fas fa-info-circle',
     };
-    
-    const positionClasses = {
+
+    const positions = {
         'top-right': 'top-4 right-4 items-end',
         'top-left': 'top-4 left-4 items-start',
         'top-center': 'top-4 left-1/2 -translate-x-1/2 items-center',
         'bottom-right': 'bottom-4 right-4 items-end',
         'bottom-left': 'bottom-4 left-4 items-start',
-        'bottom-center': 'bottom-4 left-1/2 -translate-x-1/2 items-center'
+        'bottom-center': 'bottom-4 left-1/2 -translate-x-1/2 items-center',
     };
-    
-    // Get animation direction based on position
-    function getAnimation(pos) {
-        if (pos.includes('right')) return { x: 300 };
-        if (pos.includes('left')) return { x: -300 };
-        if (pos.includes('top')) return { y: -50 };
-        return { y: 50 };
-    }
-    
-    let currentPosition = $derived(alertStore.position);
+
+    let position = $derived(alertStore.position);
+
+    let motion = $derived.by(() => {
+        if (position.includes('right')) return { x: 300 };
+        if (position.includes('left')) return { x: -300 };
+
+        return { y: position.includes('top') ? -50 : 50 };
+    });
 </script>
 
-<div class="fixed z-[9999] flex flex-col gap-2 pointer-events-none {positionClasses[currentPosition]}">
-    {#each alertStore.alerts as alertItem (alertItem.id)}
+<div
+    class="pointer-events-none fixed z-[9999] flex flex-col gap-2 {positions[position] ?? positions['top-center']}"
+    aria-live="polite"
+>
+    {#each alertStore.alerts as alert (alert.id)}
         <div
-            transition:fly={{ ...getAnimation(currentPosition), duration: 300 }}
-            class="max-w-sm w-80 bg-white border rounded-lg shadow-lg p-4 pointer-events-auto {alertStyles[alertItem.type]}"
+            transition:fly={{ ...motion, duration: 300 }}
+            class="pointer-events-auto flex w-80 max-w-[calc(100vw-2rem)] items-start rounded-lg border p-4 shadow-lg {styles[
+                alert.type
+            ]}"
+            role={alert.type === 'error' ? 'alert' : 'status'}
         >
-            <div class="flex items-start">
-                <i class="{alertIcons[alertItem.type]} mr-3 mt-0.5"></i>
-                <div class="flex-1">
-                    <p class="text-sm">{alertItem.message}</p>
-                </div>
-                <button
-                    onclick={() => alertStore.remove(alertItem.id)}
-                    class="ml-3 text-gray-400 hover:text-gray-600"
-                >
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
+            <i class="{icons[alert.type]} mt-0.5 mr-3" aria-hidden="true"></i>
+            <p class="min-w-0 flex-1 text-sm wrap-break-word">{alert.message}</p>
+            <button
+                type="button"
+                onclick={() => alertStore.remove(alert.id)}
+                class="ml-3 opacity-60 transition-opacity hover:opacity-100"
+                aria-label="Dismiss"
+            >
+                <i class="fas fa-times" aria-hidden="true"></i>
+            </button>
         </div>
     {/each}
 </div>

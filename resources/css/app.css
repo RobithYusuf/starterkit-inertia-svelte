@@ -1,7 +1,12 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fortawesome/fontawesome-free/css/fontawesome.min.css' layer(components);
+@import '@fortawesome/fontawesome-free/css/solid.min.css' layer(components);
+@import '@fortawesome/fontawesome-free/css/brands.min.css' layer(components);
 
-/* Theme Configuration for Tailwind CSS v4 */
 @theme inline {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
     /* Primary colors with all shades */
     --color-primary-50: var(--theme-primary-50);
     --color-primary-100: var(--theme-primary-100);
@@ -16,8 +21,9 @@
     --color-accent: var(--theme-accent);
 }
 
+/* Color presets. The default is set with APP_THEME, see config/starterkit.php */
 @layer base {
-    /* Default Orange Theme */
+    /* Orange theme (default) */
     :root {
         --theme-primary-50: #fff7ed;
         --theme-primary-100: #ffedd5;
@@ -31,7 +37,7 @@
         --theme-primary-900: #7c2d12;
         --theme-accent: #f97316;
     }
-    
+
     /* Blue Theme */
     [data-theme='blue'] {
         --theme-primary-50: #eff6ff;
@@ -46,7 +52,7 @@
         --theme-primary-900: #1e3a8a;
         --theme-accent: #3b82f6;
     }
-    
+
     /* Emerald Theme */
     [data-theme='emerald'] {
         --theme-primary-50: #ecfdf5;
@@ -61,7 +67,7 @@
         --theme-primary-900: #064e3b;
         --theme-accent: #10b981;
     }
-    
+
     /* Purple Theme */
     [data-theme='purple'] {
         --theme-primary-50: #faf5ff;
@@ -76,7 +82,7 @@
         --theme-primary-900: #581c87;
         --theme-accent: #a855f7;
     }
-    
+
     /* Slate Theme */
     [data-theme='slate'] {
         --theme-primary-50: #f8fafc;
@@ -93,297 +99,50 @@
     }
 }
 
-/* Global cursor pointer for interactive elements */
-button,
-a,
-[role="button"],
-[role="link"],
-input[type="submit"],
-input[type="button"],
-input[type="checkbox"],
-input[type="radio"],
-select,
-.cursor-pointer {
-    cursor: pointer;
-}
+@layer base {
+    button:not(:disabled),
+    [role='button']:not(:disabled),
+    select:not(:disabled),
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled) {
+        cursor: pointer;
+    }
 
-/* Disabled elements should show not-allowed cursor */
-button:disabled,
-a:disabled,
-input:disabled,
-select:disabled,
-.cursor-not-allowed {
-    cursor: not-allowed !important;
-}
+    input[type='checkbox'],
+    input[type='radio'] {
+        accent-color: var(--theme-primary-600);
+    }
 
-/* Text inputs and textareas should show text cursor */
-input[type="text"],
-input[type="email"],
-input[type="password"],
-input[type="number"],
-input[type="tel"],
-input[type="url"],
-input[type="search"],
-textarea {
-    cursor: text;
-}
+    :focus-visible {
+        outline: 2px solid var(--theme-primary-500);
+        outline-offset: 2px;
+    }
 
-/* Custom scrollbar styles */
-::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-::-webkit-scrollbar-track {
-    background: #f1f1f1;
-}
-
-::-webkit-scrollbar-thumb {
-    background: #888;
-    border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: #555;
-}
-
-/* Ensure proper font loading */
-body {
-    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-}
-
-/* Remove default focus outline - let Tailwind handle focus styles */
-*:focus {
-    outline: none;
-}
-
-/* Loading spinner animation */
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
+    /* Keep the page behind an open modal in place */
+    :root:has(dialog:modal) {
+        overflow: hidden;
     }
 }
 
-.animate-spin {
-    animation: spin 1s linear infinite;
-}
-
-/* Prevent text selection on buttons and interactive elements */
-button,
-a,
-[role="button"] {
-    user-select: none;
-}
-
-/* Make sure links don't have underlines by default */
-a {
-    text-decoration: none;
-}
-
-/* Only show underline on hover for links with specific class */
-a.hover\:underline:hover {
-    text-decoration: underline;
-}
-
-/* Button gradient backgrounds for Tailwind v4 */
-.bg-gradient-to-r {
-    background-image: linear-gradient(to right, var(--tw-gradient-stops));
-}
-
-.bg-gradient-to-br {
-    background-image: linear-gradient(to bottom right, var(--tw-gradient-stops));
-}
-
-/* Orange gradients */
-.from-orange-600 {
-    --tw-gradient-from: #ea580c;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(234 88 12 / 0));
-}
-
-.to-orange-700 {
-    --tw-gradient-stops: var(--tw-gradient-from), #c2410c;
-}
-
-.hover\:from-orange-700:hover {
-    --tw-gradient-from: #c2410c;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(194 65 12 / 0));
-}
-
-.hover\:to-orange-800:hover {
-    --tw-gradient-stops: var(--tw-gradient-from), #9a3412;
-}
-
-/* Other color gradients */
-.from-emerald-600 {
-    --tw-gradient-from: #059669;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(5 150 105 / 0));
-}
-
-.to-emerald-700 {
-    --tw-gradient-stops: var(--tw-gradient-from), #047857;
-}
-
-.from-red-600 {
-    --tw-gradient-from: #dc2626;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(220 38 38 / 0));
-}
-
-.to-red-700 {
-    --tw-gradient-stops: var(--tw-gradient-from), #b91c1c;
-}
-
-.from-amber-500 {
-    --tw-gradient-from: #f59e0b;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(245 158 11 / 0));
-}
-
-.to-amber-600 {
-    --tw-gradient-stops: var(--tw-gradient-from), #d97706;
-}
-
-.from-cyan-600 {
-    --tw-gradient-from: #0891b2;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(8 145 178 / 0));
-}
-
-.to-cyan-700 {
-    --tw-gradient-stops: var(--tw-gradient-from), #0e7490;
-}
-
-.from-blue-600 {
-    --tw-gradient-from: #2563eb;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(37 99 235 / 0));
-}
-
-.to-blue-700 {
-    --tw-gradient-stops: var(--tw-gradient-from), #1d4ed8;
-}
-
-.from-gray-600 {
-    --tw-gradient-from: #4b5563;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(75 85 99 / 0));
-}
-
-.to-gray-700 {
-    --tw-gradient-stops: var(--tw-gradient-from), #374151;
-}
-
-/* Hover gradient states */
-.hover\:from-emerald-700:hover {
-    --tw-gradient-from: #047857;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(4 120 87 / 0));
-}
-
-.hover\:to-emerald-800:hover {
-    --tw-gradient-stops: var(--tw-gradient-from), #065f46;
-}
-
-.hover\:from-red-700:hover {
-    --tw-gradient-from: #b91c1c;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(185 28 28 / 0));
-}
-
-.hover\:to-red-800:hover {
-    --tw-gradient-stops: var(--tw-gradient-from), #991b1b;
-}
-
-.hover\:from-amber-600:hover {
-    --tw-gradient-from: #d97706;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(217 119 6 / 0));
-}
-
-.hover\:to-amber-700:hover {
-    --tw-gradient-stops: var(--tw-gradient-from), #b45309;
-}
-
-.hover\:from-cyan-700:hover {
-    --tw-gradient-from: #0e7490;
-    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgb(14 116 144 / 0));
-}
-
-.hover\:to-cyan-800:hover {
-    --tw-gradient-stops: var(--tw-gradient-from), #155e75;
-}
-
-/* Fix for button icon spacing */
-button > i:first-child:not(:last-child),
-a > i:first-child:not(:last-child) {
-    margin-right: 0.5rem;
-}
-
-button > i:last-child:not(:first-child),
-a > i:last-child:not(:first-child) {
-    margin-left: 0.5rem;
-}
-
-/* Professional Page Transitions Dashboard Panel */
-body {
-    transition: opacity 0.1s ease-out;
-}
-
-body.page-transitioning {
-    opacity: 0.95;
-}
-
-/* Main content area - subtle fade */
-main {
-    transition: opacity 0.25s ease-out;
-}
-
-body.page-transitioning main {
-    opacity: 0.8;
-}
-
-/* Dashboard page animation - left to right */
-.dashboard-layout main > div {
-    animation: dashboardEnter 0.4s ease-out;
-}
-
-@keyframes dashboardEnter {
-    from {
-        opacity: 0;
-        transform: translateX(-23px);
-    }
-    to {
-        opacity: 1;
-        transform: translateX(0);
+@layer components {
+    .page-enter {
+        animation: page-enter 0.3s ease-out;
     }
 }
 
-/* Auth/Guest page animation - bottom to top */
-.auth-page-content,
-.guest-layout main > div {
-    animation: pageEnter 0.3s ease-out;
-}
-
-@keyframes pageEnter {
+@keyframes page-enter {
     from {
         opacity: 0;
         transform: translateY(10px);
     }
-    to {
-        opacity: 1;
-        transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
-}
-
-/* Subtle sidebar navigation effects */
-aside a {
-    position: relative;
-    transition: all 0.2s ease;
-}
-
-/* Subtle background change on hover */
-aside a:hover {
-    background-color: rgba(0, 0, 0, 0.02);
-}
-
-/* Subtle DataTable transitions */
-.datatable-container {
-    transition: opacity 0.15s ease-out;
-}
-
-/* Subtle loading state */
-.datatable-loading {
-    opacity: 0.9;
 }

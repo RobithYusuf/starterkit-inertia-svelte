@@ -1,14 +1,14 @@
 <script>
-    let { 
+    let {
         variant = 'default',
         size = 'md',
         rounded = 'full',
         icon = null,
         removable = false,
         onremove = null,
-        children
+        children,
     } = $props();
-    
+
     const variants = {
         default: 'bg-gray-100 text-gray-800',
         primary: 'bg-primary-100 text-primary-800',
@@ -29,36 +29,41 @@
         'outline-success': 'bg-transparent border border-green-500 text-green-700',
         'outline-warning': 'bg-transparent border border-yellow-500 text-yellow-700',
         'outline-danger': 'bg-transparent border border-red-500 text-red-700',
-        'outline-info': 'bg-transparent border border-blue-500 text-blue-700'
+        'outline-info': 'bg-transparent border border-blue-500 text-blue-700',
     };
-    
+
     const sizes = {
         sm: 'px-2 py-0.5 text-xs',
         md: 'px-2.5 py-0.5 text-sm',
-        lg: 'px-3 py-1 text-base'
+        lg: 'px-3 py-1 text-base',
     };
-    
+
     const roundedStyles = {
         none: 'rounded-none',
         sm: 'rounded-sm',
         md: 'rounded-md',
         lg: 'rounded-lg',
-        full: 'rounded-full'
+        full: 'rounded-full',
     };
 </script>
 
-<span class="inline-flex items-center gap-1 font-medium {variants[variant]} {sizes[size]} {roundedStyles[rounded]}">
+<span
+    class="inline-flex items-center gap-1 font-medium whitespace-nowrap {variants[variant]} {sizes[
+        size
+    ]} {roundedStyles[rounded]}"
+>
     {#if icon}
-        <i class="{icon} text-xs"></i>
+        <i class="{icon} text-xs" aria-hidden="true"></i>
     {/if}
     {@render children?.()}
     {#if removable}
-        <button 
+        <button
             type="button"
             onclick={onremove}
-            class="ml-0.5 -mr-1 hover:opacity-70 transition-opacity"
+            class="-mr-1 ml-0.5 transition-opacity hover:opacity-70"
+            aria-label="Remove"
         >
-            <i class="fas fa-times text-xs"></i>
+            <i class="fas fa-times text-xs" aria-hidden="true"></i>
         </button>
     {/if}
 </span>
