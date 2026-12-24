@@ -1,414 +1,237 @@
-# 🚀 Laravel Inertia Svelte Starter Kit
+# Laravel Inertia Svelte Starter Kit
 
-Modern starter kit for building web applications with **Laravel 12**, **Inertia.js v2**, and **Svelte 5** (Runes). Includes authentication, Spatie Permission, user management, and component library.
+A starter kit for web applications with **Laravel 13**, **Inertia.js 3**, **Svelte 5** and **Tailwind CSS 4**. It comes with authentication, roles and permissions, user management and a component library, so you can start with the part that makes your project different.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel">
-  <img src="https://img.shields.io/badge/Svelte-5.x-FF3E00?style=for-the-badge&logo=svelte&logoColor=white" alt="Svelte">
-  <img src="https://img.shields.io/badge/Inertia.js-2.x-6B46C1?style=for-the-badge&logo=inertia&logoColor=white" alt="Inertia">
-  <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind">
-  <img src="https://img.shields.io/badge/Spatie_Permission-6.x-2196F3?style=for-the-badge" alt="Spatie Permission">
+  <img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/Svelte-5.x-FF3E00?style=for-the-badge&logo=svelte&logoColor=white" alt="Svelte 5">
+  <img src="https://img.shields.io/badge/Inertia.js-3.x-6B46C1?style=for-the-badge&logo=inertia&logoColor=white" alt="Inertia 3">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
+  <img src="https://img.shields.io/badge/Spatie_Permission-8.x-2196F3?style=for-the-badge" alt="Spatie Permission 8">
 </p>
 
-## 📋 Table of Contents
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Roles and permissions](#roles-and-permissions)
+- [Building your application](#building-your-application)
+- [Quality checks](#quality-checks)
+- [Going to production](#going-to-production)
+- [Upgrading an existing project](#upgrading-an-existing-project)
 
-- [Features](#-features)
-- [Requirements](#-requirements)
-- [Installation](#-installation)
-- [Configuration](#%EF%B8%8F-configuration)
-- [Usage](#-usage)
-- [Project Structure](#-project-structure)
-- [Components](#-components)
-- [Customization](#-customization)
+## Features
 
-## ✨ Features
+**Authentication** ([Laravel Fortify](https://laravel.com/docs/fortify))
 
-### 🔐 Authentication & Authorization
-- Login, Register, Forgot Password, Reset Password
-- Email verification (optional)
-- **Spatie Laravel Permission** for roles & permissions
-- 3 default roles: Super Admin, Admin, Member
-- 17 granular permissions
-- Permission Matrix UI for managing permissions
-- Protected routes with middleware
+- Login, registration, password reset and password confirmation
+- Two-factor authentication with a QR code and recovery codes
+- Email verification, optional
+- Registration, email verification and two-factor authentication can be switched on or off in `.env`
 
-### 👥 User Management
-- CRUD users with DataTable
-- Assign roles to users
-- Search, sort, and pagination
-- User avatar with initial generator
+**Users, roles and permissions** ([Spatie Laravel Permission](https://spatie.be/docs/laravel-permission))
 
-### 🔒 Session Management
-- View all active sessions
-- Revoke sessions from other devices
-- Device, IP, and last activity information
+- User management with search, filters, sorting and pagination
+- Role management, and a matrix to choose what each role may do
+- Separate areas for admins (`/admin`) and members
 
-### 🎨 UI/UX Features
-- **5 Theme Colors**: Orange (default), Blue, Emerald, Purple, Slate
-- **Customizable Alert Position**: 6 positions (top/bottom, left/center/right)
-- **Responsive Design**: Mobile-first approach
-- **Toast Notifications**: Success, error, info, warning alerts
-- **Loading States**: Skeleton loader & spinner
-- **Empty States**: Informative placeholder
+**Account**
 
-### 🛠️ Developer Experience
-- **Svelte 5 Runes**: Full migration to $state, $derived, $effect, $props
-- **Hot Module Replacement**: Instant preview
-- **Component Library**: 40+ reusable components
-- **Form Handling**: Integrated with Inertia
-- **Validation**: Client & server-side
-- **Multi-language Support**: Indonesian & English
+- Profile and password
+- Active browser sessions, with the option to sign out other devices
 
-## 📦 Requirements
+**Interface**
 
-Make sure your system meets the following requirements:
+- 40+ Svelte 5 components, see the [component documentation](resources/js/Components/README.md)
+- 5 color themes, responsive and usable with a keyboard
+- Error pages, toast notifications, loading and empty states
+- Server messages in Indonesian and English
 
-- **PHP** >= 8.2
-- **Composer** >= 2.7
-- **Node.js** >= 20.0
-- **NPM** >= 10.0 or Yarn
-- **MySQL** >= 8.0 or PostgreSQL >= 15
+**Security**
 
-## 🔧 Installation
+- Rate limits on every authentication form
+- Security headers and a Content Security Policy
+- Deactivated users are signed out immediately
+- Changing a password signs out all other devices
 
-### 1. Clone Repository
+## Requirements
+
+- PHP 8.4.1 or newer, with the extensions Laravel needs
+- Composer 2.7 or newer
+- Node.js 22.13 or newer
+- SQLite (default), MySQL 8, MariaDB or PostgreSQL
+
+## Installation
 
 ```bash
-# Clone repository
 git clone https://github.com/RobithYusuf/starterkit-inertia-svelte.git my-app
-
-# Enter directory
 cd my-app
+composer setup
+composer dev
 ```
 
-### 2. Install Dependencies
+`composer setup` installs the dependencies, creates `.env` with an application key, prepares a SQLite database with demo data, and builds the assets. `composer dev` starts the web server, the queue worker, the log viewer and Vite together. Open <http://localhost:8000>.
 
-```bash
-# Install PHP dependencies
-composer install
+### Demo accounts
 
-# Install Node dependencies
-npm install
-# or using yarn
-yarn install
-```
+| Role        | Email                    | Password   |
+| ----------- | ------------------------ | ---------- |
+| Super admin | `superadmin@example.com` | `password` |
+| Admin       | `admin@example.com`      | `password` |
+| Member      | `member@example.com`     | `password` |
 
-### 3. Environment Setup
+The seeder also creates 50 members. Demo users are never created when `APP_ENV=production`, unless you set `SEED_DEMO_USERS=true`.
 
-```bash
-# Copy environment file
-cp .env.example .env
+### Using MySQL or PostgreSQL
 
-# Generate application key
-php artisan key:generate
-```
-
-### 4. Configure Database
-
-Edit `.env` file and configure your database:
+Change the database settings in `.env`, then run the migrations again:
 
 ```env
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=your_database_name
-DB_USERNAME=your_username
-DB_PASSWORD=your_password
-```
-
-### 5. Run Migrations & Seeders
-
-```bash
-# Create database tables
-php artisan migrate
-
-# Seed dummy data (optional)
-php artisan db:seed
-```
-
-Seeder will create:
-- Super Admin: `superadmin@example.com` / `password`
-- Admin: `admin@example.com` / `password`
-- Member: `member@example.com` / `password`
-- 50 dummy users with member role
-
-### 6. Build Assets
-
-```bash
-# Development mode with HMR
-npm run dev
-
-# Production build
-npm run build
-```
-
-### 7. Start Development Server
-
-```bash
-# Terminal 1: Laravel server
-php artisan serve
-
-# Terminal 2: Vite dev server (if not already running)
-npm run dev
-```
-
-Application accessible at: `http://localhost:8000`
-
-## ⚙️ Configuration
-
-### Email Configuration
-
-For email features (reset password, verification), configure in `.env`:
-
-```env
-MAIL_MAILER=smtp
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=your-email@gmail.com
-MAIL_PASSWORD=your-app-password
-MAIL_ENCRYPTION=tls
-MAIL_FROM_ADDRESS=noreply@yourapp.com
-MAIL_FROM_NAME="${APP_NAME}"
-```
-
-### Storage Link
-
-For file/image uploads:
-
-```bash
-php artisan storage:link
-```
-
-### Queue Configuration (Optional)
-
-For background jobs:
-
-```env
-QUEUE_CONNECTION=database
+DB_DATABASE=my_app
+DB_USERNAME=root
+DB_PASSWORD=
 ```
 
 ```bash
-php artisan queue:table
-php artisan migrate
-php artisan queue:work
+php artisan migrate --seed
 ```
 
-## 💻 Usage
+## Configuration
 
-### Default Users
+All options have a default and are listed in `.env.example`.
 
-After running seeder, use the following accounts:
+| Variable                                              | Default                 | Description                                                |
+| ----------------------------------------------------- | ----------------------- | ---------------------------------------------------------- |
+| `APP_NAME`, `APP_TAGLINE`                             |                         | Name and tagline shown next to the logo                    |
+| `APP_THEME`                                           | `orange`                | `orange`, `blue`, `emerald`, `purple` or `slate`           |
+| `APP_LOCALE`                                          | `id`                    | Language of the server messages: `id` or `en`              |
+| `APP_TIMEZONE`                                        | `Asia/Jakarta`          | Time zone of the application                               |
+| `APP_TERMS_URL`, `APP_PRIVACY_URL`, `APP_SUPPORT_URL` |                         | Links on the authentication pages, hidden when empty       |
+| `AUTH_REGISTRATION`                                   | `true`                  | Allow visitors to create an account                        |
+| `AUTH_EMAIL_VERIFICATION`                             | `false`                 | Require a verified email address. Needs a working mailer   |
+| `AUTH_TWO_FACTOR`                                     | `true`                  | Offer two-factor authentication                            |
+| `SEED_DEMO_USERS`                                     | `true` until production | Create the demo accounts when seeding                      |
+| `TRUSTED_PROXIES`                                     |                         | IP addresses or CIDR ranges of your reverse proxy, or `*`  |
+| `CSP_ENABLED`, `CSP_SOURCES`                          | `true`, empty           | Content Security Policy, and extra origins it should allow |
+| `SESSION_DRIVER`                                      | `database`              | The sessions page only works with `database`               |
 
-| Role | Email | Password |
-|------|-------|----------|
-| Super Admin | superadmin@example.com | password |
-| Admin | admin@example.com | password |
-| Member | member@example.com | password |
+Emails are written to `storage/logs/laravel.log` until you set `MAIL_MAILER` and the other `MAIL_*` variables.
 
-### Roles & Permissions
+## Roles and permissions
 
-This project uses [Spatie Laravel Permission](https://spatie.be/docs/laravel-permission):
+| Role          | Permissions                                 | Area         |
+| ------------- | ------------------------------------------- | ------------ |
+| `super-admin` | Everything, including roles and permissions | `/admin`     |
+| `admin`       | Dashboard, users, own profile and sessions  | `/admin`     |
+| `member`      | Own profile and sessions                    | `/dashboard` |
 
-| Role | Permissions | Dashboard |
-|------|-------------|-----------|
-| `super-admin` | All permissions | `/admin/dashboard` |
-| `admin` | User CRUD, Settings, Components | `/admin/dashboard` |
-| `member` | Profile, Sessions | `/dashboard` |
+- Permissions are named `module.action`, for example `user.create`. The permissions the kit itself uses are in `app/Enums/PermissionName.php`.
+- Access is checked by permission, not by role. A new role with `dashboard.admin` and `user.view` can open the admin area and see the users.
+- Only super admins can manage roles and permissions, or create and change other super admins.
 
-**Available Permissions:**
-- `user.view`, `user.create`, `user.edit`, `user.delete`
-- `role.view`, `role.create`, `role.edit`, `role.delete`
-- `settings.view`, `settings.edit`
-- `dashboard.admin`, `dashboard.member`
-- `profile.view`, `profile.edit`
-- `sessions.view`, `sessions.revoke`
-- `components.view`
+Add a permission by adding a case to `PermissionName`, choosing the roles that get it in `RoleName`, and running the seeder. It can be run again safely and keeps the changes you made in the permission matrix:
 
-### Route Structure
+```bash
+php artisan db:seed --class=RolePermissionSeeder
+```
+
+Check it on the server, where it counts:
 
 ```php
-// Public routes
-Route::get('/', ...);
-Route::get('/login', ...);
-Route::get('/register', ...);
-
-// Admin routes (super-admin & admin)
-Route::middleware(['auth', 'role:super-admin,admin'])->prefix('admin')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index']);
-    Route::resource('users', UserController::class);
-    Route::resource('roles', RoleController::class);
-    Route::resource('permissions', PermissionController::class);
-    Route::get('/settings', ...);
-    Route::get('/components', ...);
-});
-
-// Member routes
-Route::middleware(['auth', 'role:member'])->group(function () {
-    Route::get('/dashboard', ...);
-    Route::get('/profile', ...);
-    Route::get('/sessions', ...);
-});
+Route::get('/reports', ReportController::class)->middleware('can:report.view');
 ```
 
-## 📁 Project Structure
-
-```
-├── app/
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   └── Middleware/
-│   └── Models/
-├── resources/
-│   ├── js/
-│   │   ├── Components/     # Reusable Svelte components
-│   │   │   ├── Dashboard/
-│   │   │   ├── Layouts/
-│   │   │   ├── Shared/
-│   │   │   └── UI/
-│   │   ├── Pages/         # Svelte pages
-│   │   │   ├── Auth/
-│   │   │   ├── Dashboard/
-│   │   │   └── Error.svelte
-│   │   ├── Stores/        # Svelte stores
-│   │   └── app.js         # Main entry point
-│   └── css/
-│       └── app.css        # Tailwind CSS
-├── routes/
-│   └── web.php           # Application routes
-├── database/
-│   ├── migrations/
-│   └── seeders/
-└── tests/
-```
-
-## 🧩 Components
-
-Starter kit provides 40+ ready-to-use components with Svelte 5 Runes:
-
-### UI Components
-| Component | Description |
-|-----------|-------------|
-| `Button` | Button with variants (primary, secondary, outline, ghost, danger) |
-| `Card` | Container with shadow and padding |
-| `Modal` | Dialog/popup with portal rendering |
-| `ConfirmModal` | Confirmation modal with callback |
-| `Alert` | Inline notification |
-| `AlertContainer` | Toast notifications with 6 positions |
-| `Badge` | Label/tag with colors |
-| `Avatar` | User avatar with fallback initials |
-| `Tabs` | Tab navigation |
-| `Accordion` | Collapsible content |
-| `Tooltip` | Hover tooltips |
-| `Progress` | Progress bar |
-| `Spinner` | Loading indicator |
-| `Skeleton` | Loading placeholder |
-| `Pagination` | Page navigation |
-| `Breadcrumb` | Navigation breadcrumbs |
-| `Dropdown` | Dropdown menu |
-
-### Form Components
-| Component | Description |
-|-----------|-------------|
-| `TextInput` | Text input with label and error |
-| `Select` | Custom select dropdown |
-| `MultiSelect` | Multi-value select with tags |
-| `DatePicker` | Calendar date picker with min/max |
-| `DateRangePicker` | Date range with presets |
-| `FileUpload` | Drag & drop file upload |
-| `TagInput` | Tag/chip input |
-| `RangeSlider` | Numeric range slider |
-| `Toggle` | Toggle switch |
-| `Checkbox` | Custom checkbox |
-| `PasswordInput` | Password with visibility toggle |
-
-View all components at `/admin/components` after login.
-
-## 🎨 Customization
-
-### Changing Theme
-
-1. Via UI:
-   - Login as admin
-   - Go to Settings
-   - Select desired theme
-
-2. Adding new theme:
-```javascript
-// resources/js/Stores/themeStore.svelte.js
-export const presetThemes = {
-    indigo: {
-        name: 'Indigo Night',
-        colors: {
-            primary50: '#eef2ff',
-            primary100: '#e0e7ff',
-            // ... other colors
-        }
-    }
-};
-```
-
-### Adding Role & Permission
-
-```php
-// database/seeders/RolePermissionSeeder.php
-
-// Add new permissions
-$permissions = [
-    // ... existing
-    'report.view',
-    'report.export',
-];
-
-// Create new role
-$editor = Role::create(['name' => 'editor']);
-$editor->givePermissionTo(['report.view', 'report.export']);
-
-// Run: php artisan db:seed --class=RolePermissionSeeder
-```
-
-### Using Permissions in Svelte
+And hide what the user cannot use in Svelte:
 
 ```svelte
 <script>
-    import { page } from '@inertiajs/svelte';
-    
-    let user = $derived($page.props.auth?.user);
-    let canCreateUser = $derived(user?.permissions?.includes('user.create'));
-    let isAdmin = $derived(user?.roles?.some(r => ['admin', 'super-admin'].includes(r)));
+    import Button from '@/Components/UI/Button.svelte';
+    import { can } from '@/Utils/auth.js';
 </script>
 
-{#if canCreateUser}
-    <Button>Create User</Button>
+{#if can('report.export')}
+    <Button icon="fas fa-download">Export</Button>
 {/if}
 ```
 
-## 📚 Resources
+## Building your application
 
-- [Laravel Documentation](https://laravel.com/docs)
-- [Inertia.js Documentation](https://inertiajs.com)
-- [Svelte Documentation](https://svelte.dev/docs)
-- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+```
+app/
+├── Actions/Fortify/        Registration and password reset
+├── Enums/                  Role and permission names
+├── Http/Controllers/       Admin/ for the admin area
+├── Http/Requests/          Validation
+├── Http/Middleware/        Shared Inertia props, security headers, active users
+└── Policies/               Who may change which user
+config/starterkit.php       Options of the starter kit
+resources/js/
+├── Components/             Layouts/, Dashboard/, Shared/ and UI/
+├── Pages/                  One file per page
+├── Stores/                 Toasts and theme
+├── Utils/                  Permissions, tables, dates and formatting
+└── navigation.js           The sidebar menu
+```
 
-## 🤝 Contributing
+**Add a page.** Create a route and a controller that returns `Inertia::render('Dashboard/Reports')`, add `resources/js/Pages/Dashboard/Reports.svelte`, and add a menu item in `resources/js/navigation.js`. Pages in `Pages/Dashboard` get the dashboard layout automatically. Other pages export their own `layout`, see `Pages/Error.svelte`.
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+**Add a table.** `UserController@index` and `Pages/Dashboard/Admin/Users/Index.svelte` show the whole pattern: search, filters, sorting, pagination and row actions with `DataTable` and `useTable`.
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+**Show a message.** Flash it on the server and it appears as a toast. The keys are `success`, `error`, `warning` and `info`:
 
-## 📝 License
+```php
+return to_route('admin.users.index')->with('success', __('User created successfully.'));
+```
 
-This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+**Change the colors.** Set `APP_THEME`, or add a preset to `resources/css/app.css` and `resources/js/Stores/themeStore.svelte.js`. To let users choose, call `themeStore.setTheme('blue')`; the choice is remembered in their browser.
 
-## 👨‍💻 Author
+## Quality checks
 
-Created with ❤️ by [RobithYusuf](https://github.com/RobithYusuf)
+| Command                                  | What it does                                         |
+| ---------------------------------------- | ---------------------------------------------------- |
+| `composer check`                         | Code style (Pint), static analysis (Larastan), tests |
+| `composer lint`                          | Fix the PHP code style                               |
+| `composer test`                          | Run the tests                                        |
+| `npm run lint`, `npm run lint:fix`       | Check or fix with ESLint                             |
+| `npm run format`, `npm run format:check` | Format or check with Prettier                        |
+| `npm run check`                          | Check the Svelte components                          |
+| `npm run build`                          | Build the assets for production                      |
 
----
+The same checks run on GitHub for every pull request, see `.github/workflows/ci.yml`.
 
-<p align="center">
-  <strong>Happy Coding! 🎉</strong>
-</p>
+## Going to production
+
+1. Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` and `SESSION_SECURE_COOKIE=true`. Set `TRUSTED_PROXIES` when the application runs behind a proxy or load balancer.
+2. Install and build:
+
+    ```bash
+    composer install --no-dev --optimize-autoloader
+    npm ci && npm run build
+    php artisan migrate --force
+    php artisan db:seed --class=RolePermissionSeeder --force
+    php artisan optimize
+    ```
+
+3. Create the first administrator:
+
+    ```bash
+    php artisan user:create-super-admin
+    ```
+
+4. Keep a queue worker running with `php artisan queue:work`.
+
+## Upgrading an existing project
+
+Projects made with the earlier version (Laravel 12, Inertia 2) need more than new packages:
+
+- PHP 8.4 is now the minimum.
+- Svelte pages use `page.props` instead of `$page.props`, and `form.email` instead of `$form.email`.
+- `UserAvatar`, `IconInput`, `SelectDropdown` and `Form/Dropdown` were removed. Use `Avatar`, `TextInput` with `icon`, and `Select`.
+- The `role:` and `permission:` middleware now come from Spatie, which separates names with `|` instead of a comma: `role:super-admin|admin`.
+
+## License
+
+Open source under the [MIT license](https://opensource.org/licenses/MIT). Created by [RobithYusuf](https://github.com/RobithYusuf).
