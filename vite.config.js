@@ -1,7 +1,7 @@
-import { defineConfig } from 'vite';
-import laravel from 'laravel-vite-plugin';
-import tailwindcss from '@tailwindcss/vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
+import laravel from 'laravel-vite-plugin';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
     plugins: [
@@ -13,8 +13,9 @@ export default defineConfig({
         svelte(),
     ],
     resolve: {
-        alias: {
-            '@': '/resources/js',
-        },
+        alias: { '@': '/resources/js' },
+    },
+    server: {
+        watch: { ignored: ['**/storage/framework/views/**'] },
     },
 });

@@ -1,0 +1,14 @@
+{
+    "compilerOptions": {
+        "target": "ESNext",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "allowJs": true,
+        "checkJs": false,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "types": ["vite/client"],
+        "paths": { "@/*": ["./resources/js/*"] }
+    },
+    "include": ["resources/js/**/*.js", "resources/js/**/*.svelte"]
+}
